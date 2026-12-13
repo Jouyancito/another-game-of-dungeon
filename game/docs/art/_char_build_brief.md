@@ -136,7 +136,9 @@ misma coordenada"*. Aplicado a personajes: remaches, correas, hebillas, escamas 
 
 Registro elegido: **veterano curtido / primitivo tribal** (nunca limpio-heroico).
 Paleta fijada: azul andino `#2E4560` · plata oxidada `#B8B8B0` · rojo tierra `#6B2A20`.
-El **trarilonko** mapuche es el ÚNICO marcador ornamentado, contra una base plana y gastada.
+**Canon neutro (Joan, 2026-11-24):** sin marcador cultural. El trarilonko salió del canon del
+Warrior; los elementos culturales quedan como extra para misiones y objetos (ver `_art_canon.md`
+§1.4). Vestuario: `_references/warrior_anime/_synthesis.md`.
 
 ### 3.2 Arquero y mago — reglas de silueta (derivadas, sin refs propias todavía)
 
@@ -195,6 +197,11 @@ documentado en la skill `blender-asset-smith` §UniRig. Dos cosas que se olvidan
 **El esqueleto de los seis se define UNA vez y se reusa.** Riggear cada cuerpo por separado con
 UniRig produciría seis jerarquías distintas y habría que animar seis veces. Definir el esqueleto
 canónico primero, ajustar largos de hueso por cuerpo, mantener nombres.
+
+**Decisión (Joan, 2026-11-24): el esqueleto común es `rig.mixamo` de MPFB, por el momento.** 52
+huesos `mixamorig:*`, cada uno ubicado desde vértices o joints del cuerpo, así que se ajusta solo a
+alto y ancho de cada clase con los mismos nombres; pesos incluidos. UniRig queda para los rigs
+exóticos (mobs y criaturas), que llegarán más adelante.
 
 ### 4.4 Vistas obligatorias para juzgar
 

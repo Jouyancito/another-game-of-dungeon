@@ -6,6 +6,13 @@
 afirmativa, no construir sistemas a partir de esto hasta que el vertical slice del Piso 1 esté
 grabado y el alfa (5 mapas publicables) esté encaminado. Vive aquí como fuente de inspiración y dirección.
 
+> **Procedencia de los nombres (corrección de Joan, 2026-12-08):** los nombres propios de este doc
+> —Erindar, Aokigahara, Jötunheim, Al-Samum, Umbral Fragmentado, El Vigilante, Jarl-Jötunn, Rey Djinn,
+> Nurikabe— los puso el agente. **Joan no eligió ninguno y nunca definió el lore de los pisos.** Lo que
+> es de Joan es el orden y la naturaleza de los cinco pisos (declarado 2026-12-08) y el contenido del
+> P1. Cualquier nombre propio de este documento es una propuesta, no canon: se puede tirar sin más
+> trámite que decidir otro.
+
 > **Filtro vigente (scope reset 2026-05-18):** "¿esto sale en el video de 10 min del demo?"
 > Piso 1 = sí. Pisos 2-5 = boceto estacionado, exactamente igual que `_world_seeds_postalpha.md`.
 >
@@ -32,8 +39,10 @@ volcánica en P1 (que es caverna con cristales) no la tiene. La lógica ecológi
 curaduría, no un sistema adaptativo (eso sería post-alfa).
 
 **Gradiente de realidad**: P1 es el ancla — proporciones reales, físicas reales, escala humana.
-A mayor profundidad, más ajena se vuelve la realidad. P5 puede romper toda regla visual y física.
-Esto justifica el eje de diseño y le da coherencia al aparente caos del Umbral Fragmentado.
+A mayor avance en la torre, más ajena se vuelve la realidad: P3 sigue siendo un lugar creíble, P4
+empieza a doblar la lógica y P5 (hielo) altera las físicas — las cosas son demasiado grandes y el frío
+es una mecánica. El pico del eje, la ruptura total, ya no está dentro de los cinco pisos: está **detrás
+del Cuervo**, en el Umbral del post-intro.
 
 **Reglas de coherencia ecológica** (acordadas con Joan 2026-06-05, aplican a todos los pisos):
 - **Hidrología**: el agua fluye alto → bajo; los ríos necesitan caudal y fuente; los lagos están en
@@ -178,83 +187,56 @@ demasiado silencioso, demasiado húmedo.
 
 ### Costura al siguiente piso
 
-Al fondo del bosque, el suelo empieza a helar. Las pozas de agua negra tienen una capa de hielo
-en la superficie. La temperatura baja sin que haya viento. Los árboles se vuelven más ralos. La
-última criatura que el jugador ve antes del gate es un Kitsune inmóvil mirando hacia adelante —
-no lo ataca, pero tampoco se mueve. El gate está más allá de él.
+Al fondo del bosque los árboles se vuelven más ralos y la tierra húmeda deja paso a la roca desnuda.
+El agua negra de las pozas corre hacia abajo, entre dos paredes de piedra: es una **grieta que baja**.
+La última criatura que el jugador ve antes de entrar es un Kitsune inmóvil mirando hacia adelante — no
+lo ataca, pero tampoco se mueve. El gate está más allá de él, y del otro lado se escucha goteo.
 
 ---
 
-## Piso 3 — Jotunheim
+## Piso 3 — La Caverna que se Seca
 
-> **Estado**: BOCETO ESPECULATIVO. Refs: `_art_canon.md` §5.4 (las ruinas del peregrino están
-> mezcladas con la propuesta Jotunheim de `_world_canon.md` §13 — reconciliar al implementar).
+> **Estado**: DECLARADO por Joan el 2026-12-08 (escalera nueva). La ficha de Jotunheim que vivía acá
+> se mudó al **P5**, que es donde vive el hielo. Lo que sigue es lo declarado más lo que se deriva del
+> canon; todo lo marcado ⌛ está sin definir.
 
 ### Bioma + paleta/mood
 
-Glaciares y montañas de hielo a escala de gigante. Las proporciones empiezan a mentir: todo en
-este piso es demasiado grande. Las "colinas" son más altas que los árboles más altos de P2. Las
-"piedras" del suelo son bloques de hielo del tamaño de una casa. El jugador se siente pequeño
-de una manera que en P1 y P2 no ocurrió.
+Caverna amplia y húmeda en la entrada, que **se va secando** a medida que el jugador se acerca al piso
+4. No es un cambio de escenario: es un gradiente dentro del mismo piso — la roca pasa de chorrear agua
+y estar cubierta de moho a tener costra y polvo. El jugador cruza el piso caminando por el secado.
 
-Noche perpetua con aurora boreal. El único cielo visible acá (el primero que no es un techo de
-caverna) es negro con luces que danzan. El frío es mecánica: slow acumulado por exposición,
-zonas de refugio con fogatas temporales.
+⌛ **Paleta**: no definida por Joan. Lo que se deriva del canon: el verde-musgo de P1/P2 apagándose
+hacia el ocre de P4, con la saturación bajando a medida que se seca. Los números exactos salen del
+estudio de desgaste (`docs/art/_estudio_desgaste_climas.md`, costura A).
 
-**Paleta** (propuesta, ver `_art_canon.md` §5.4 + world_canon §13 P3):
-- Blanco hielo dominante + azul profundo `#A8D4E8`
-- Negro roca volcánica bajo el hielo
-- Verde aurora boreal como firma del cielo
-- Hueso y gris piedra para ruinas que asoman entre el hielo
-
-**Cielo propio**: primer piso con cielo exterior real — pero es noche eterna. Aurora boreal verde
-y violeta. El "sol" que el jugador busca inconscientemente no está. Solo el frío y la danza de luz.
-
-**Contraste Kimetsu**: el piso más hostil visualmente hasta acá. Fondo blanco/azul desaturado,
-frío. Las skills explotan con el contraste máximo contra ese fondo — especialmente el naranja del
-Warrior y el cian del Mage que se confunden con el hielo hasta que están activadas.
-
-**Coherencia hidrológica**: el agua de P2 congeló. Los ríos de P1 y las pozas de P2 llegan acá
-como glaciares lentos. La lógica vertical de agua que fluye de pisos altos hacia pisos bajos se
-mantiene: el hielo en P3 es el agua de arriba congelada.
-
-**Raíz cultural**: Jotunheim nórdico. Los Jötnar (gigantes de hielo) son los habitantes originales.
-Las ruinas de estructuras a escala titánica son evidencia de que una civilización de gigantes
-existió acá — sus mesas son el piso, sus tazas son el lago helado.
+**Cielo propio**: ninguno. Techo de roca. La única luz es la que el jugador trae o la que entra por la
+grieta del bosque.
 
 ### Bestiario endémico
 
-| Criatura | Nicho ecológico | Por qué pertenece acá |
-|----------|-----------------|----------------------|
-| **Jötunn menor** (nuevo) | Llanuras heladas, a campo abierto | Gigante de hielo a escala 3x player. Territorial, lento, golpea fuerte. Su piel es roca volcánica; el hielo creció encima |
-| **Lobo ártico** | Cañadas entre glaciares, caza en manada | El wolf de P1 adaptado al hielo — pelaje blanco, más rápido en superficies heladas, ataque de empuje que hace slide al jugador |
-| **Cuervo explorador** (nuevo) | Zonas elevadas, ruinas de gigantes | Cuervo de tamaño anormal. Carroñero que sigue al jugador. No ataca solo — pero el boss de Rango del P5 "El Que Recuerda" es de esta especie, y estos cuervos son su red de observación |
-| **Araña de hielo** (nuevo) | Interior de ruinas congeladas, cuevas | Teje redes de hielo que inmovilizan. Aguarda en las sombras de los gigante-artefactos. Nicho: predador de emboscada en zonas cerradas |
-
-**Jefe de zona** (boceto): **El Jarl-Jötunn** — el último gigante consciente de Jotunheim. No
-es el más grande — es el que todavía recuerda para qué sirven las ruinas. Mecánica: combate en
-dos fases — erguido (golpes de área) y caído de rodillas (ataque de helada que cubre el suelo).
-Al morir, el hielo de una sección del piso se funde, revelando un pasaje hacia abajo.
+⌛ **Sin definir.** Lo que el piso impone: fauna de humedad al principio (lo que ya vive en P1 y P2) y
+fauna de sequedad al final. No se inventan criaturas nuevas hasta que Joan las defina.
 
 ### Gradiente de realidad
 
-**Nivel: FÍSICAS ALTERADAS.** Las proporciones ya mienten — las cosas son demasiado grandes. El
-frío es mecánica directa en el jugador (no solo visual). La aurora boreal pulsa de formas que no
-corresponden al movimiento natural de plasma solar. Los cuervos tienen ojos que reflejan luz
-donde no debería haberla.
-
-Todavía hay lógica interna coherente. Es un mundo de gigantes donde el jugador es el pequeño.
-Raro, pero comprehensible.
+**Nivel: DESCENSO REAL.** Después del bosque, es el piso más «normal»: roca, agua, luz de antorcha.
+La rareza no está en las físicas sino en la escala — la caverna es demasiado grande para ser una
+caverna — y en que el secado avanza en la misma dirección en que el jugador camina.
 
 ### Costura al siguiente piso
 
-El hielo se empieza a romper. Grietas de luz anaranjada bajo la superficie. El final de P3 huele
-a ozono. El gate está en el fondo de una grieta entre dos glaciares — y del otro lado se escucha
-viento que suena como estática eléctrica.
+El techo se abre. La última sala húmeda da a una boca de piedra, y del otro lado no hay sombra: arena.
+El cambio no es de puerta, es de aire — se pasa de respirar humedad a respirar polvo.
+
+### Lo que enseña (propuesta, no decidida)
+
+⌛ Sin definir. Candidata: leer el entorno — de dónde viene el agua, por dónde se puede pasar antes de
+que se seque —, que es el primer paso para que el jugador mire el mundo y no solo la barra de vida.
 
 ---
 
-## Piso 4 — Desierto de Al-Samum
+## Piso 4 — El Desierto (el nombre «Al-Samum» es del agente, sin confirmar)
 
 > **Estado**: BOCETO ESPECULATIVO. Refs en `_world_canon.md` §13 P4, `_art_canon.md` §5.5.
 
@@ -285,7 +267,7 @@ cada cast de skill sea visible desde lejos como una señal de supervivencia. El 
 apunta la raíz cultural `_world_canon.md` §13 sugiere Djinn que son elementales de tormenta —
 son fuego y viento encarnados, y visualmente chochan directo con las paletas de las skills.
 
-**Coherencia**: el agua viene de las capas superiores (glaciares de P3 derretidos, filtrados por
+**Coherencia**: el agua viene de las capas superiores (el hielo de P5 derretido, filtrado por
 la roca). Llega a P4 caliente y bajo tierra. Los oasis son afloramientos de esa agua profunda.
 
 **Raíz cultural**: árabe/persa — Las Mil y Una Noches, alquimia medieval, tormentas de simoom.
@@ -301,7 +283,7 @@ pasado por este piso.
 | **Serpiente (ya existe)** | Oasis, agua | Custodia el agua. No es maligna — pero el agua en P4 es territorio, y las serpientes lo defienden |
 | **Esfinge (nuevo)** | Ruinas expuestas, columnas altas | No ataca directamente. Bloquea el paso. Mecánica de acertijo o habilidad especial requerida para pasar. Tonal: los enigmas en el desierto son parte de la cultura del piso |
 
-**Jefe de zona** (boceto): **El Rey Djinn** — cuando el viento de todo el desierto se une en un
+**Jefe de zona** (boceto del agente, no de Joan): **El Rey Djinn** — cuando el viento de todo el desierto se une en un
 punto. No tiene forma fija. Mecánica: el arena borra el suelo del jugador (el boss cambia el
 terreno como mecánica principal). Derrotarlo limpia la tormenta del piso por el resto del run.
 
@@ -316,18 +298,112 @@ suposición que trajo de P1 tiene una excepción en este piso.
 
 ### Costura al siguiente piso
 
-La arena termina. No gradualmente — hay una línea donde la arena se corta y el suelo del otro lado
-no tiene lógica. Es geometría pura: triángulos y cuadrados de roca negra brillante, como si el
-mapa se hubiera generado a mano y alguien olvidó terminar la textura. El jugador cruza esa línea
-y las físicas cambian.
+La arena no termina en una línea: **empieza a subir**. Las dunas se vuelven roca desnuda, la roca se
+vuelve montaña, y la montaña termina en nieve. El jugador no cruza una puerta — camina cuesta arriba
+hasta que el suelo deja de ser arena. Es la única subida del calentamiento y prepara el P5.
 
 ---
 
-## Piso 5 — Umbral Fragmentado
+## Piso 5 — El Hielo: cripta nórdica y segunda ciudad (el nombre «Jötunheim» es del agente)
 
-> **Estado**: BOCETO ESPECULATIVO. Refs en `_world_canon.md` §13 P5, `_art_canon.md` §5.6 + §4.5.
-> El Guardián-Cuervo "El Que Recuerda" es JEFE DE RANGO — distinto a los jefes de zona
-> de los pisos anteriores. Ver `_world_seeds_postalpha.md` §1 para detalles del concepto.
+> **Estado**: DECLARADO por Joan el 2026-12-08 como **el piso 5**: hielo con nieve. El bioma y el
+> bestiario vienen del boceto de Jotunheim, que estaba en el P3; acá se agregan la **cripta nórdica**,
+> la **segunda ciudad** y el **Cuervo**, que es lo que cierra el calentamiento. Refs: `_art_canon.md`
+> §5.4 (ruinas del peregrino mezcladas con la propuesta Jotunheim de `_world_canon.md` §13 —
+> reconciliar al implementar).
+
+### Bioma + paleta/mood
+
+Glaciares y montañas de hielo a escala de gigante. Las proporciones empiezan a mentir: todo en
+este piso es demasiado grande. Las "colinas" son más altas que los árboles más altos de P2. Las
+"piedras" del suelo son bloques de hielo del tamaño de una casa. El jugador se siente pequeño
+de una manera que en P1 y P2 no ocurrió.
+
+Noche perpetua con aurora boreal. El único cielo visible acá (el primero que no es un techo de
+caverna) es negro con luces que danzan. El frío es mecánica: slow acumulado por exposición,
+zonas de refugio con fogatas temporales.
+
+**Paleta** (propuesta, ver `_art_canon.md` §5.4 + world_canon §13, hoy en el P5):
+- Blanco hielo dominante + azul profundo `#A8D4E8`
+- Negro roca volcánica bajo el hielo
+- Verde aurora boreal como firma del cielo
+- Hueso y gris piedra para ruinas que asoman entre el hielo
+
+**Cielo propio**: primer piso con cielo exterior real — pero es noche eterna. Aurora boreal verde
+y violeta. El "sol" que el jugador busca inconscientemente no está. Solo el frío y la danza de luz.
+
+**Contraste Kimetsu**: el piso más hostil visualmente hasta acá. Fondo blanco/azul desaturado,
+frío. Las skills explotan con el contraste máximo contra ese fondo — especialmente el naranja del
+Warrior y el cian del Mage que se confunden con el hielo hasta que están activadas.
+
+**Coherencia hidrológica**: el hielo está arriba de todo, así que es el depósito del que baja el agua:
+lo que se derrite acá alimenta la montaña de P4 y los oasis del desierto. La lógica vertical se mantiene
+— el agua fluye de P5 hacia abajo — y el hielo se lee como lo que todavía no se fue.
+
+**Raíz cultural** (propuesta del agente, no de Joan): Jotunheim nórdico y los Jötnar. Si Joan elige
+otro norte para este piso, esto se cambia entero sin tocar lo demás.
+Las ruinas de estructuras a escala titánica son evidencia de que una civilización de gigantes
+existió acá — sus mesas son el piso, sus tazas son el lago helado.
+
+### Bestiario endémico
+
+| Criatura | Nicho ecológico | Por qué pertenece acá |
+|----------|-----------------|----------------------|
+| **Jötunn menor** (nuevo) | Llanuras heladas, a campo abierto | Gigante de hielo a escala 3x player. Territorial, lento, golpea fuerte. Su piel es roca volcánica; el hielo creció encima |
+| **Lobo ártico** | Cañadas entre glaciares, caza en manada | El wolf de P1 adaptado al hielo — pelaje blanco, más rápido en superficies heladas, ataque de empuje que hace slide al jugador |
+| **Cuervo explorador** (boceto del agente) | Zonas elevadas, ruinas de gigantes | Cuervo de tamaño anormal. Carroñero que sigue al jugador. No ataca solo — pero el boss de Rango del P5 "El Que Recuerda" es de esta especie, y estos cuervos son su red de observación |
+| **Araña de hielo** (nuevo) | Interior de ruinas congeladas, cuevas | Teje redes de hielo que inmovilizan. Aguarda en las sombras de los gigante-artefactos. Nicho: predador de emboscada en zonas cerradas |
+
+**Jefe de zona** (boceto del agente, no de Joan): **El Jarl-Jötunn** — el último gigante consciente de Jotunheim. No
+es el más grande — es el que todavía recuerda para qué sirven las ruinas. Mecánica: combate en
+dos fases — erguido (golpes de área) y caído de rodillas (ataque de helada que cubre el suelo).
+Al morir, el hielo de una sección del piso se funde, revelando un pasaje hacia abajo.
+
+### Gradiente de realidad
+
+**Nivel: FÍSICAS ALTERADAS.** Las proporciones ya mienten — las cosas son demasiado grandes. El
+frío es mecánica directa en el jugador (no solo visual). La aurora boreal pulsa de formas que no
+corresponden al movimiento natural de plasma solar. Los cuervos tienen ojos que reflejan luz
+donde no debería haberla.
+
+Todavía hay lógica interna coherente. Es un mundo de gigantes donde el jugador es el pequeño.
+Raro, pero comprehensible.
+
+### La cripta y la segunda ciudad
+
+**La segunda ciudad** está acá arriba, en el hielo, y no abajo: es el punto al que la gente puede
+llegar. Nace como un refugio alrededor de la cripta y crece con el desarrollo del post-intro — al
+principio son refugios de cazadores, después calles, después gremios. Es el segundo hub del juego,
+hermano de la ciudad de entrada (Valparaíso, `_world_canon.md:35`), y comparte con ella la lógica:
+nace de una identidad concreta y se vuelve multicultural con el tiempo.
+
+**La cripta** es la construcción que ya existía antes de que llegara nadie: piedra labrada, puertas de
+hierro, escaleras que bajan más de lo que la montaña permite. Es el único lugar del calentamiento con
+arquitectura de verdad, y por eso el único donde el kit modular se paga solo.
+
+**El Cuervo** cierra el tramo. No es el jefe de zona del piso: es el **guardián del umbral** entre el
+calentamiento y el post-intro, con memoria persistente por jugador (ver más abajo). Después de él no
+hay un piso 6: hay lo que el juego se vuelve.
+
+### Lo que enseña (propuesta, no decidida)
+
+⌛ Sin definir. Candidata: la ciudad como hub — tienda, gremio, dormir —, que es la mecánica que el
+jugador va a usar durante todo el post-intro.
+
+### Salida — el Cuervo y la puerta al post-intro
+
+No hay costura a un piso siguiente. El hielo termina en la cripta, la cripta termina en el Cuervo, y
+detrás del Cuervo está el Umbral, que ya no es un piso numerado (ver la sección siguiente).
+
+---
+
+## Después del Cuervo — el Umbral (post-intro, ya no es un piso)
+
+> **Estado**: este material era el antiguo P5 y el 2026-12-08 Joan puso el hielo en el P5. El vacío
+> y los fragmentos no se pierden: pasan a ser **lo que hay detrás del Cuervo**, o sea el comienzo del
+> post-intro. Refs en `_world_canon.md` §13, `_art_canon.md` §5.6 + §4.5 y
+> `_world_seeds_postalpha.md` §1. El Guardián-Cuervo "El Que Recuerda" ya no es un jefe de piso:
+> es la puerta entre el calentamiento y el post-intro, y vive en la sección del P5.
 
 ### Bioma + paleta/mood
 
@@ -341,12 +417,12 @@ de P2 siguen brillando en su sección de bosque). Sin fuente de luz unificada.
 
 **Paleta** (propuesta — inestable por diseño, ver `_art_canon.md` §4.5 + §8):
 - Negro vacío como base total
-- Acentos hipersaturados de todos los pisos anteriores (verde P1, cian hongos P2, blanco hielo P3,
-  ocre arena P4) — simultáneos, inestables
+- Acentos hipersaturados de todos los pisos anteriores (verde P1, cian hongos P2, ocre arena P4,
+  blanco hielo P5) — simultáneos, inestables
 - Outline glow `+40%` (toon shader inverso, canon `_art_canon.md` §8)
 
 **Cielo propio**: no hay cielo. Hay fragmentos de todos los "cielos" anteriores — pedazos del techo
-de cristal de P1, fragmentos de aurora de P3, una sección de cielo de estrellas de P4 que gira.
+de cristal de P1, fragmentos de aurora de P5, una sección de cielo de estrellas de P4 que gira.
 El único elemento nuevo son los ojos. En el vacío negro entre fragmentos, de vez en cuando,
 parpadean.
 
@@ -368,11 +444,11 @@ En el Umbral no hay fauna local en el sentido clásico. Lo que vive acá son tre
 | **Ecos de pisos anteriores** | Sombras de bosses ya derrotados (King Slime sin color, contorno del Nurikabe, silueta del Jarl-Jötunn). No idénticos — son la memoria del Umbral de lo que cruzó | Flotan en los fragmentos de su piso de origen. Más fuertes cuanto más tiempo lleva el jugador en el Umbral |
 | **Los que no volvieron** | Figuras humanas silenciosas en los bordes de los fragmentos, mirando hacia el vacío. No atacan. Tampoco responden | Evidencia de lo que pasó con los aventureros que llegaron al Umbral y no encontraron el camino de vuelta |
 
-### Jefe de Rango — El Guardián-Cuervo "El Que Recuerda"
+### El Cuervo, en detalle (el jefe vive en la cripta del P5)
 
-**Rol**: no es el jefe del piso 5 en el sentido de "mob más fuerte". Es el **guardián del umbral
-entre la torre y lo que hay más allá**. Es el jefe de RANGO del primer bloque de 5 pisos —
-el gate final, diferente en naturaleza a los jefes de zona.
+**Rol**: no es el jefe de un piso en el sentido de «mob más fuerte». Es el **guardián del umbral entre
+el calentamiento y el post-intro** — el jefe de RANGO del primer bloque de cinco pisos, y el que se
+pelea en la cripta del P5, no en el vacío.
 
 **Concepto central** (de `_world_seeds_postalpha.md` §1): tiene **memoria persistente por jugador**.
 - Primera vez que llega un jugador: el Guardián pelea. Es una batalla de rito de paso.
@@ -408,9 +484,9 @@ La diferencia entre plataforma y abismo es subjetiva.
 El jugador llegó al límite de lo que la realidad puede sostener. Más allá del Guardián-Cuervo,
 nadie sabe qué hay — y los que llegaron no volvieron a contar nada coherente.
 
-### No hay costura al siguiente piso
+### Lo que hay del otro lado
 
-P5 es el final del primer bloque. Lo que hay después del Guardián-Cuervo no está en este doc —
+El hielo del P5 es el final del primer bloque, y el Cuervo es su puerta. Lo que hay después no está en este doc —
 ni en el canon actual. La torre tiene más pisos. Los que llegaron al 50+ cuentan cosas
 contradictorias. Los que llegaron al 100, si existe, no volvieron (`_world_canon.md` §3).
 
@@ -418,13 +494,17 @@ contradictorias. Los que llegaron al 100, si existe, no volvieron (`_world_canon
 
 ## Tabla resumen — los 5 pisos de un vistazo
 
-| Piso | Nombre (canon v2.0) | Bioma | Cielo propio | Boss zona | Nivel realidad |
-|------|--------------------|----|-------|-----------|----------------|
-| 1 | Valle de Erindar | Pradera-caverna mineral | Techo cristales + diamante | King Slime | Ancla familiar |
-| 2 | Selva de Aokigahara | Bosque denso, silencioso | Canopy sin techo visible | Nurikabe (boceto) | Misterioso |
-| 3 | Jotunheim | Glaciares a escala gigante | Noche con aurora boreal | Jarl-Jötunn (boceto) | Físicas alteradas |
-| 4 | Desierto de Al-Samum | Tormenta de arena permanente | Rojo polvo / estrellas que se mueven | Rey Djinn (boceto) | Lógica doblada |
-| 5 | Umbral Fragmentado | Vacío geométrico + fragmentos | Negro absoluto + ojos | El Guardián-Cuervo "El Que Recuerda" (JEFE DE RANGO) | Ruptura total |
+| Piso | Bioma | Cielo propio | Jefe | Nivel de realidad | Estado |
+|------|-------|--------------|------|-------------------|--------|
+| 1 | Pradera-caverna mineral (nombre «Erindar»: del agente, sin confirmar) | Techo de cristales + diamante | King Slime | Ancla familiar | Implementado |
+| 2 | Bosque denso, mágico, con flora chilena y santuarios escondidos | Canopy sin techo visible | ⌛ (El Vigilante era boceto del agente) | Misterioso | Antesala construida |
+| 3 | **Caverna amplia que se seca** | Techo de roca | ⌛ | Descenso real | Definido 2026-12-08 |
+| 4 | El Desierto que **sube a montaña** («Al-Samum»: del agente) | Rojo de polvo / estrellas que se mueven | ⌛ (Rey Djinn era boceto del agente) | Lógica doblada | Biome de boceto, salida nueva |
+| 5 | **Hielo, cripta nórdica, segunda ciudad** | Noche con aurora boreal | El Cuervo (jefe de rango) | Físicas alteradas | Definido 2026-12-08 |
+| — | *Detrás del Cuervo (post-intro; «el Umbral» es nombre del agente)* | Negro absoluto + ojos | — | Ruptura total | Antiguo P5, ahora detrás del Cuervo |
+
+**Forma del recorrido**: se baja tres pisos y se sube uno. El punto más bajo del juego es la arena de
+P4; la cima es la nieve de P5. El Cuervo está arriba, no en el fondo.
 
 ---
 
@@ -440,3 +520,21 @@ el tono, la ecología, y la progresión del gradiente de realidad ya acordados.
 - `_art_canon.md` §5 (params de lighting y paleta por piso)
 - `_world_seeds_postalpha.md` (modelo macro de mundo + gaps abiertos)
 - Este doc (bestiario + gradiente + costuras)
+
+---
+
+## Actualización 2026-12-08 (escalera nueva de Joan)
+
+Joan redefinió la escalera de los cinco primeros pisos: P1 pradera, P2 bosque mágico con flora chilena,
+P3 caverna que se seca, P4 desierto que sube a montaña, P5 hielo con cripta nórdica, segunda ciudad y el
+Cuervo. Consecuencias en este doc:
+
+- El boceto de **Jotunheim se mudó del P3 al P5** (es donde vive el hielo), y ahí se le agregaron la
+  cripta y la segunda ciudad.
+- El **P3 es nuevo**: la caverna que se seca. Bestiario y mecánica quedan ⌛.
+- El **P4 conserva Al-Samum** pero su salida ya no es una línea de geometría: es la subida a la nieve.
+- El **Umbral Fragmentado dejó de ser un piso**: es lo que hay detrás del Cuervo, el comienzo del
+  post-intro.
+- Los cinco pisos son el **calentamiento** (mecánicas y dinámicas); lo personalizado viene después.
+
+Lo anterior sigue valiendo como material de autoría: no se borró nada, se redistribuyó.

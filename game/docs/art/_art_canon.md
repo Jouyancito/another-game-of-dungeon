@@ -97,6 +97,10 @@ Compiladas de los 3 docs + 5 refs nuevas agregadas 2026-05-18. Cada ref lleva **
 - **Demon Slayer (anime)** — ambientes nocturnos contrastando técnicas brillantes (refuerza §0.1).
 - **SAO Aincrad Floor 1** — pradera abierta con horizonte artificial (P1).
 - **Ragnarok Online — Prontera Fields** — flores dispersas densidad media (P1).
+> **Extra, no canon visual (Joan, 2026-11-24):** el canon de personajes es neutro. Las bases
+> culturales de abajo NO van en el diseño base de las clases; quedan como material para misiones
+> y objetos que se desarrollen más adelante. "El lore lo podemos dar a través del juego."
+
 - **Selva Valdiviana real (Chile)** — base cultural Hermandad de Nahuelbuta (Archer Ranger).
 - **Mineros de Lota real (Chile)** — base cultural Artillero (Archer industrial).
 - **Brujería chilota real** — base cultural Necromancer DARK (Caleuche).

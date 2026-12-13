@@ -30,8 +30,18 @@ visible se reduce a **rostro, cuello, manos y antebrazos** — detallar torso y 
 esfuerzo perdido. Y el casco, cuando exista, define cuánto pelo se ve; puede volver secundario
 todo el trabajo de peinado.
 
-**Estilo del rostro: REALISTA, no anime.** Se toma el *sistema* de Metin2 (base + equipo), no su
-tratamiento facial estilizado. El nivel de fidelidad lo fija §3b: **Skyrim**.
+**Estilo del rostro: REALISTA tipo Skyrim vanilla** (Joan, 2026-11-27: "iría más por skyrim").
+Reemplaza la "MEZCLA — ni anime ni realista" del 2026-11-24, que falló en el guerrero tier 2 (E1 v1,
+5/10). Razón de Joan: los mapas tienen que poder dar soledad, desesperanza, miedo y terror además de
+paz, diversión y memoria, y una cara de Metin2 o anime no sostiene esos tonos; una cara realista
+sirve para todos y el tono lo pone la luz. Objetivo y medidas en `_references/skyrim_faces/_synthesis.md`:
+proporciones reales (ojo sin agrandar), ceja marcada que sombrea el ojo, pómulo y mandíbula en
+planos; el detalle fino (barba de días, desgaste, cicatrices) en textura y normal, no en malla. Es la
+forma de Skyrim SIN mods (imagen 04), no la de los mods de piel en alta. El primer personaje con
+esta regla es el guerrero tier 2 (`game/tools/warrior_tier2/_motor/preflight.md`, rampas R6 y R7).
+El vestuario sigue a `_references/warrior_anime/` solo en FORMA y medidas (peto con arnés, capas);
+materiales y desgaste van con el techo Skyrim. Se toma el *sistema* de Metin2 (base + equipo), no su
+estilo. El techo de fidelidad lo sigue fijando §3b: **Skyrim**.
 
 **Las clases se distinguen por SILUETA y COLOR antes que por detalle.** El triángulo, derivado de
 las referencias:
