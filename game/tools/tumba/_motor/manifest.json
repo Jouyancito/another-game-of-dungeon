@@ -1,0 +1,78 @@
+{
+  "schema": 2,
+  "subject": "arquitectura wall tumba sillar masonry",
+  "created": "2026-11-04T12:01:21",
+  "routed_categories": [
+    "arquitectura"
+  ],
+  "unknown_subject": false,
+  "allow_unknown_reason": "",
+  "rules": [
+    {
+      "category": "arquitectura",
+      "established": "dimensiones fijadas contra MANNEQUIN_H = 1.80 en UN solo lugar y leidas de ahi por docstring y codigo; funcion compartida parametrizada; modulo repetido (kit-bash) con un prop hero que rompe la repeticion",
+      "discarded": [
+        "copy_paste_sibling",
+        "detail_what_will_be_covered",
+        "unpinned_dimension"
+      ],
+      "must_read": [
+        "CREATION_PROTOCOL.md §3 (dimensiones contra 1.80 m) y §4",
+        "TECNICAS.md §2 kitbash_modular"
+      ]
+    }
+  ],
+  "generators": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/tumba/tumba_gen.py"
+  ],
+  "generator_parts": {
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/tumba/tumba_gen.py": [
+      "wall"
+    ]
+  },
+  "helpers": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/tumba/tumba_showcase.py"
+  ],
+  "outputs": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/tumba/tumba_wall_stage1.blend"
+  ],
+  "parts": {
+    "wall": {
+      "technique": "sillar_wall",
+      "validated_against": "wall",
+      "custom": true,
+      "custom_reason": "R1 sillar_wall is the NEW recipe built by this stage (recetas/sillar_wall.py + stone_theme.py); no router technique id exists yet, harvested at close"
+    }
+  },
+  "registry_snapshot": [
+    "bake_procedural_to_float_color",
+    "bvh_glue",
+    "engordar_anatomico",
+    "mpfb_human_base",
+    "paint_por_geometria",
+    "pose_solver",
+    "reproportion_humanoid",
+    "ribbon_tinta",
+    "surface_decal"
+  ],
+  "harvest": {
+    "entries": [
+      {
+        "source": "recetas/sillar_wall.py:178-255",
+        "why": "plan masonry courses with forced opening bands, staggered running bond and a bridging lintel",
+        "status": "proposed"
+      },
+      {
+        "source": "recetas/sillar_wall.py:280-394",
+        "why": "build wall from per-block shells with real recessed joints and per-block attributes",
+        "status": "proposed"
+      },
+      {
+        "source": "recetas/stone_theme.py:176-191",
+        "why": "theme contract proof: same envelope different colour, with altered-hall control",
+        "status": "proposed"
+      }
+    ],
+    "none": ""
+  }
+}

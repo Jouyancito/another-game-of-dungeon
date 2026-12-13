@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "blend": "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/tumba/tumba_wall_stage1.blend",
+  "blend_mtime": 1793805429.1182504,
+  "verified_at": "2026-11-22T11:52:09",
+  "verdict": "FAIL",
+  "rows": [
+    {
+      "prop": "part:wall:exists",
+      "state": "PASS",
+      "detail": "8 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:wall:technique",
+      "state": "PASS",
+      "detail": "sillar_wall",
+      "reason": ""
+    },
+    {
+      "prop": "unstamped_renderables",
+      "state": "PASS",
+      "detail": "every renderable in the scene is stamped (0 out-of-scene/orphan object(s) ignored)",
+      "reason": ""
+    },
+    {
+      "prop": "harvest",
+      "state": "PASS",
+      "detail": "3 entries (recetas/sillar_wall.py:178-255, recetas/sillar_wall.py:280-394, recetas/stone_theme.py:176-191)",
+      "reason": ""
+    },
+    {
+      "prop": "quality_run",
+      "state": "FAIL",
+      "detail": "no motor_verdict.json under /home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/tumba: the quality gates (mesh, glTF, physics, views, scale, rubric) never ran. Build through motor_run.py, not the bare generator",
+      "reason": ""
+    }
+  ],
+  "review": {
+    "state": "AWAITING_JOAN",
+    "detail": "Joan has not scored this .blend yet (tumba_wall_stage1.blend). Show it to him; the asset is not a PASS until he scores it"
+  }
+}
