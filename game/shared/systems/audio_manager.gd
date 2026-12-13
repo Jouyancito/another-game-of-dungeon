@@ -55,6 +55,7 @@ var _current_track: StringName = &""
 
 # Cache de streams cargados para no cargar desde disco en cada llamada
 var _stream_cache: Dictionary = {}
+var _threaded: Array[String] = []
 
 
 func _ready() -> void:
@@ -63,6 +64,11 @@ func _ready() -> void:
 	_music_player.name = "MusicPlayer"
 	_music_player.bus = "Music"
 	add_child(_music_player)
+	# Round 3 hitch fix: every SFX/track used to be decoded from disk synchronously the first time it
+	# played (the 4-8 s level-up wavs landed mid-fight). Request them all on the loader threads now.
+	for path in SFX_MAP.values() + MUSIC_MAP.values():
+		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path, "AudioStream") == OK:
+			_threaded.append(path)
 
 
 # ── API pública ───────────────────────────────────────────────────────────────
@@ -140,7 +146,11 @@ func _load_stream(path: String) -> AudioStream:
 		push_warning("AudioManager: archivo de audio no encontrado: '%s' — descarga assets CC0 para activar." % path)
 		_stream_cache[path] = null  # cachear null para no repetir el warning
 		return null
-	var stream: AudioStream = ResourceLoader.load(path, "AudioStream", ResourceLoader.CACHE_MODE_REUSE)
+	var stream: AudioStream = null
+	if _threaded.has(path):
+		stream = ResourceLoader.load_threaded_get(path) as AudioStream   # already loaded in the background
+	if stream == null:
+		stream = ResourceLoader.load(path, "AudioStream", ResourceLoader.CACHE_MODE_REUSE)
 	if stream == null:
 		push_warning("AudioManager: no se pudo cargar el stream en '%s'" % path)
 	_stream_cache[path] = stream

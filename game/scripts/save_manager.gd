@@ -152,7 +152,35 @@ func _generate_profile_id() -> String:
 	return "local-" + "-".join(parts)
 
 
+## Round 3 hitch fix: a single kill used to rewrite the whole save file 2-3 times in one frame
+## (xp/progress, title tracker, inventory). update_character() now coalesces them into ONE write
+## SAVE_DEBOUNCE_S later; the pending write is flushed on quit. Outside the tree (unit tests) it stays immediate.
+const SAVE_DEBOUNCE_S: float = 1.0
+var _save_dirty: bool = false
+
+
+func _queue_save() -> void:
+	if not is_inside_tree():
+		save_characters()
+		return
+	if _save_dirty:
+		return
+	_save_dirty = true
+	get_tree().create_timer(SAVE_DEBOUNCE_S).timeout.connect(flush_pending_save)
+
+
+func flush_pending_save() -> void:
+	if _save_dirty:
+		save_characters()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_PREDELETE:
+		flush_pending_save()
+
+
 func save_characters() -> void:
+	_save_dirty = false
 	var file := FileAccess.open(SAVE_PATH_TMP, FileAccess.WRITE)
 	if file == null:
 		push_error("SaveManager: no se pudo abrir el archivo temporal para guardar.")
@@ -220,7 +248,7 @@ func update_character(index: int, data: Dictionary) -> void:
 		push_error("SaveManager: índice de personaje inválido: %d" % index)
 		return
 	characters[index].merge(data, true)
-	save_characters()
+	_queue_save()
 
 
 func grant_title(char_index: int, title: String) -> void:
