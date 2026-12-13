@@ -1,0 +1,19 @@
+{
+ "technique": "cards_alpha",
+ "structure": {
+  "ref_dir": "ref",
+  "moving_parts": [
+   "pelo_cap",
+   "pelo_cards_guias",
+   "pelo_cola",
+   "pelo_amarre",
+   "mechones_sueltos",
+   "cejas",
+   "barba_cards",
+   "cara_elegida"
+  ]
+ },
+ "export_glb": [
+  "warrior_head_e1v4.glb"
+ ]
+}

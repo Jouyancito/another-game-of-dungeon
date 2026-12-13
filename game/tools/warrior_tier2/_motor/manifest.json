@@ -1,0 +1,140 @@
+{
+  "schema": 2,
+  "subject": "humano guerrero equipado (warrior_ tier 2 del titulo)",
+  "created": "2026-11-28T14:49:53",
+  "routed_categories": [
+    "humano"
+  ],
+  "unknown_subject": false,
+  "allow_unknown_reason": "",
+  "rules": [
+    {
+      "category": "humano",
+      "established": "base MPFB con helpers (recetas/mpfb_human.py), reproporcion por posicion sobre TODOS los vertices ANTES de ajustar el rig (recetas/reproportion_humanoid.py), pose apuntando huesos (recetas/pose_solver.py); si las proporciones no son realistas, la cabeza es REEMPLAZABLE",
+      "discarded": [
+        "realistic_head_dilated",
+        "skin_modifier_skeleton",
+        "voxel_remesh_open_base"
+      ],
+      "must_read": [
+        "recetas/mpfb_human.py (gotchas 1-6: install-file, detailed_helpers, cubo de fabrica)",
+        "CREATION_PROTOCOL.md §3 (contra 1.80 m)"
+      ]
+    }
+  ],
+  "generators": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/warrior_tier2/gen_warrior_head.py"
+  ],
+  "generator_parts": {},
+  "helpers": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/warrior_tier2/warrior_inspect.py",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/warrior_tier2/warrior_head_measure.py",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/warrior_tier2/warrior_ramp_sheet.py"
+  ],
+  "outputs": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/warrior_tier2/warrior_head_e1v4.blend"
+  ],
+  "parts": {
+    "cuerpo": {
+      "technique": "mpfb_random_human_pick",
+      "validated_against": "humano guerrero equipado (warrior_ tier 2 del titulo)",
+      "custom": true,
+      "custom_reason": "E1 v4: the body (and face) is the MPFB random human Joan picked from warrior_v4_elegido.blend, evaluated as it came out of the batch (shape keys + armature at rest, helpers masked); no registered recipe loads a picked batch human. It replaces v1's body for this set (preflight 0b, point 8)."
+    },
+    "cara": {
+      "technique": "retopo_budget_bake",
+      "validated_against": "humano guerrero equipado (warrior_ tier 2 del titulo)",
+      "custom": true,
+      "custom_reason": "E1 v4 face of the picked human, no target added or moved (R8 dropped): v1 eyeballs transplanted onto its eye bones, one Quadriflow retopology to the 5,000-tri budget with eye/mouth/ear rings kept, shrinkwrap and a normal map baked from the dense. No registered recipe retopologizes to a budget and bakes."
+    },
+    "pelo": {
+      "technique": "cards_alpha",
+      "validated_against": "pelo",
+      "custom": true,
+      "custom_reason": "warrior_hair_ctl parametric controller (preflight 0b, 9): opaque cap + coloured alpha cards along guides + tail; router pelo established technique (cap + alpha cards) has no implementation in recetas/."
+    },
+    "cejas": {
+      "technique": "bvh_glue",
+      "validated_against": "humano guerrero equipado (warrior_ tier 2 del titulo)"
+    },
+    "barba": {
+      "technique": "beard_mask_cards",
+      "validated_against": "humano guerrero equipado (warrior_ tier 2 del titulo)",
+      "custom": true,
+      "custom_reason": "Beard = skin-texture mask computed from the mesh (jaw, cheeks, moustache, chin) with directional dense short hair + hair normal + thin cards <= 8 mm only on the jaw contour and chin (preflight 0b, 9). No offset shell. No registered recipe builds a mesh-derived beard mask."
+    }
+  },
+  "preflight": {
+    "path": "_motor/preflight.md",
+    "sha256": "1ba6788fc2b380e5e3a7dcaa21d7fa3cd76b2320234b5465a6acd5d8d1d42faf"
+  },
+  "registry_snapshot": [
+    "bake_procedural_to_float_color",
+    "bvh_glue",
+    "engordar_anatomico",
+    "mpfb_human_base",
+    "paint_por_geometria",
+    "pose_solver",
+    "reproportion_humanoid",
+    "ribbon_tinta",
+    "surface_decal"
+  ],
+  "harvest": {
+    "entries": [
+      {
+        "source": "gen_warrior_head.py:1037-1100",
+        "why": "build_low_skin: one Quadriflow remesh per budget with a retry loop landing 85-100 percent of the budget, reprojection onto the dense, eye openings carved from the dense lid margin",
+        "status": "proposed",
+        "technique": "retopo_budget_bake"
+      },
+      {
+        "source": "gen_warrior_head.py:1301-1316",
+        "why": "bake_onto: Cycles selected-to-active bake of tangent normal and albedo from the dense onto each retopo face",
+        "status": "proposed"
+      },
+      {
+        "source": "gen_warrior_head.py:99-130",
+        "why": "pad_skin_texture: fills UV island borders of the inherited skin texture and re-encodes it to sRGB so Godot does not render it near black",
+        "status": "proposed",
+        "technique": "skin_texture_repair"
+      },
+      {
+        "source": "gen_warrior_head.py:262-298",
+        "why": "split_head: planar cut (bisect_plane) + the new ring vertices take the nearest ORIGINAL vertex smooth normal; a wrong normal on the cut ring drew the black teeth along the neck base in v1/v2",
+        "status": "proposed",
+        "technique": "neck_cut_bisect_normals"
+      },
+      {
+        "source": "gen_warrior_head.py:2386-2431",
+        "why": "skin_detail: beard coverage from the mesh landmarks (beard_mask), shaved-side stubble over a skin override of the v1-painted scalp, brow shadow and weathering, at texel level on the low UV",
+        "status": "proposed",
+        "technique": "mesh_derived_beard_mask"
+      },
+      {
+        "source": "gen_warrior_head.py:1788-1864",
+        "why": "load_human: a picked MPFB batch human evaluated as it came out (shape keys + armature at rest, helpers masked) in its local frame; it has NO eyeballs, so v1's are transplanted onto its rig eye bones (scale = eye-bone distance ratio); no face target added",
+        "status": "proposed",
+        "technique": "mpfb_random_human_pick"
+      },
+      {
+        "source": "gen_warrior_head.py:2256-2295",
+        "why": "paint_eye_image: procedural eye texture per colour (grey-pink sclera with veins, radial-fibre iris with collarette and limbal ring, pupil, catch-light), one image per R11 colour on the planar eye UV",
+        "status": "proposed",
+        "technique": "procedural_iris"
+      },
+      {
+        "source": "gen_warrior_head.py:2711-2735",
+        "why": "cap_alpha: cap alpha from the analytic strip margin per texel; raster rows index by v (bottom = 0), so the PNG is flipped once before save_rgba",
+        "status": "proposed",
+        "technique": "planar_cap_alpha"
+      },
+      {
+        "source": "gen_warrior_head.py:2858-3081",
+        "why": "warrior_hair_ctl v4: preset-driven hair (shave line over the ear, thickness front/back, tail locks + tie); the v3 preset is built and measured as the M11 control (hair_numbers)",
+        "status": "proposed",
+        "technique": "parametric_hair_controller"
+      }
+    ],
+    "none": ""
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "blend": "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/warrior_tier2/warrior_head_e1v4.blend",
+  "blend_mtime": 1795888820.8411252,
+  "verified_at": "2026-12-04T01:11:15",
+  "verdict": "FAIL",
+  "rows": [
+    {
+      "prop": "part:cuerpo:exists",
+      "state": "PASS",
+      "detail": "2 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:cuerpo:technique",
+      "state": "PASS",
+      "detail": "mpfb_random_human_pick",
+      "reason": ""
+    },
+    {
+      "prop": "part:cara:exists",
+      "state": "PASS",
+      "detail": "3 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:cara:technique",
+      "state": "PASS",
+      "detail": "retopo_budget_bake",
+      "reason": ""
+    },
+    {
+      "prop": "part:pelo:exists",
+      "state": "PASS",
+      "detail": "1 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:pelo:technique",
+      "state": "PASS",
+      "detail": "cards_alpha",
+      "reason": ""
+    },
+    {
+      "prop": "part:cejas:exists",
+      "state": "PASS",
+      "detail": "1 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:cejas:technique",
+      "state": "PASS",
+      "detail": "bvh_glue",
+      "reason": ""
+    },
+    {
+      "prop": "part:barba:exists",
+      "state": "PASS",
+      "detail": "1 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:barba:technique",
+      "state": "PASS",
+      "detail": "beard_mask_cards",
+      "reason": ""
+    },
+    {
+      "prop": "unstamped_renderables",
+      "state": "PASS",
+      "detail": "every renderable in the scene is stamped (0 out-of-scene/orphan object(s) ignored)",
+      "reason": ""
+    },
+    {
+      "prop": "harvest",
+      "state": "PASS",
+      "detail": "9 entries (retopo_budget_bake, gen_warrior_head.py:1301-1316, skin_texture_repair)",
+      "reason": ""
+    },
+    {
+      "prop": "quality_run",
+      "state": "FAIL",
+      "detail": "quality run status is FAIL (see the file) -- /home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/warrior_tier2/_runs/e1_v4/motor_verdict.json",
+      "reason": ""
+    },
+    {
+      "prop": "joan_score",
+      "state": "FAIL",
+      "detail": "Joan scored 6/10 (needs >= 8) on 2026-12-04T01:04:08: no comment",
+      "reason": ""
+    }
+  ],
+  "review": {
+    "state": "FAIL",
+    "detail": "Joan scored 6/10 (needs >= 8) on 2026-12-04T01:04:08: no comment"
+  }
+}
