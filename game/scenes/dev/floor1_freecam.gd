@@ -10,6 +10,9 @@ extends Node3D
 func _ready() -> void:
 	randomize()
 	var seed_val := randi() % 999999
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--seed="):
+			seed_val = maxi(int(a.split("=", true, 1)[1]), 0)
 	print("[freecam] world_seed=", seed_val)
 	get_window().title = "Floor1 Freecam — seed %d" % seed_val
 
