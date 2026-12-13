@@ -123,3 +123,19 @@ game/tools/godot/stream_capture/
 game/assets/art/piso1_pradera/props/water/river_segment_*
 # ...and the segment renders behind that ramp (~194 MB).
 game/tools/blender/river_segment/renders/
+
+# Regenerable iteration output (decided 2026-12-13). Same doctrine as _review_*/
+# above: the decision belongs in the commit message and in docs/art/, not in the
+# renders. Run folders, per-version texture dumps and the exported head iterations
+# (glb + extracted textures) are all rebuilt from the generators and the .blend.
+game/tools/warrior_tier2/_runs/
+game/tools/warrior_tier2/warrior_tex_e1v*/
+game/tools/warrior_tier2/warrior_head_e1*.glb
+game/tools/warrior_tier2/warrior_head_e1*_warrior_*.png
+game/tools/warrior_tier2/warrior_head_e1*.import
+game/tools/tumba/out/
+
+# Manual backups and locks left next to the real file.
+*.bak-*
+*.legacy-preserved
+*.jsonl.lock
