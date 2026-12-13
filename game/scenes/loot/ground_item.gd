@@ -32,6 +32,7 @@ func _ready() -> void:
 		label_3d.position.y = randf_range(0.45, 1.05)
 	if item_id != "":
 		_apply_visuals()
+	LootStyle.settle_to_ground(self)
 
 
 ## Llamar ANTES de add_child.
@@ -66,6 +67,7 @@ func setup(id: String, quantity: int = 1, owner_player: Node = null, owner_pid: 
 
 ## Animacion de spawn estilo Metin2: arco pequeno desde el mob hacia la posicion final.
 func arc_to(target: Vector3) -> void:
+	set_meta("loot_arcing", true)
 	var start := global_position
 	var peak := start.lerp(target, 0.5)
 	peak.y = maxf(start.y, target.y) + 0.7

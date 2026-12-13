@@ -336,10 +336,15 @@ func _cell_key(pos: Vector3) -> Vector2i:
 	return Vector2i(int(floor(pos.x / CELL_SIZE)), int(floor(pos.z / CELL_SIZE)))
 
 
+# Deep enough for drops of aerial kills (hawk at 15 m+): a short ray missed the floor and
+# left the drop target floating at death height.
+const SNAP_RAY_DEPTH := 120.0
+
+
 func _snap_ground(pos: Vector3, query_node: Node) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = query_node.get_world_3d().direct_space_state
 	var from := pos + Vector3(0, 2.0, 0)
-	var to := pos + Vector3(0, -5.0, 0)
+	var to := pos + Vector3(0, -SNAP_RAY_DEPTH, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.collision_mask = 1
 	var hit: Dictionary = space.intersect_ray(q)

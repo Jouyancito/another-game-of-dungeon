@@ -150,6 +150,10 @@ func _play_clip(name: String) -> void:
 	_hawk_anim.play(name)
 
 
+func _avoids_deep_water() -> bool:
+	return false  # flyer
+
+
 func _apply_gravity(_delta: float) -> void:
 	match state:
 		HawkState.IDLE:

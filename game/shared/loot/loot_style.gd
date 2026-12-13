@@ -100,3 +100,40 @@ func _bg_size_for_lines(label: Label3D, lines: int) -> Vector2:
 	var line_h: float = float(label.font_size) * label.pixel_size
 	var text_w: float = min(float(label.width), TEXT_WIDTH_CAP_PX) * label.pixel_size
 	return Vector2(maxf(0.45, text_w + PAD_X), line_h * maxi(lines, 1) + PAD_Y)
+
+
+## Make a drop that was spawned in mid-air fall to the surface below it (layer 1 = World).
+## Generic fix for aerial kills (hawk, wasp...): DropController arcs drops to a ground-snapped
+## target, but any drop placed high by another path (or whose arc never ran) ends up here.
+## Drops already on the ground (<= SETTLE_MIN_DROP above the surface) are left untouched.
+const SETTLE_MIN_DROP := 0.3
+const SETTLE_RAY_LENGTH := 120.0
+const SETTLE_MAX_FALL_TIME := 1.2
+const SETTLE_REST_OFFSET := 0.05
+
+
+static func settle_to_ground(node: Node3D) -> void:
+	if node == null or not node.is_inside_tree():
+		return
+	var tree := node.get_tree()
+	# Physics space only knows new bodies after a tick; DropController also positions the
+	# node (set_deferred) after _ready, so wait before sampling the position.
+	await tree.physics_frame
+	await tree.physics_frame
+	if not is_instance_valid(node) or not node.is_inside_tree() or node.has_meta("loot_arcing"):
+		return
+	var from := node.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * SETTLE_RAY_LENGTH)
+	q.collision_mask = 1
+	var hit: Dictionary = node.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return
+	var target_y: float = hit.position.y + SETTLE_REST_OFFSET
+	var h: float = from.y - target_y
+	if h <= SETTLE_MIN_DROP:
+		return
+	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+	var t: float = clampf(sqrt(2.0 * h / g), 0.15, SETTLE_MAX_FALL_TIME)
+	var tween := node.create_tween()
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(node, "global_position:y", target_y, t)

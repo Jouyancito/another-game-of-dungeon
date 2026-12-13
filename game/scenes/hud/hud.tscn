@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://hud001"]
+[gd_scene load_steps=13 format=3 uid="uid://hud001"]
 
 [ext_resource type="Script" path="res://scenes/hud/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scenes/hud/crosshair.gd" id="2_crosshair"]
@@ -45,6 +45,20 @@ corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_breath_bg"]
+bg_color = Color(0.03, 0.12, 0.18, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_breath_fill"]
+bg_color = Color(0.3, 0.8, 0.95, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -123,6 +137,30 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 4
 text = "80/80"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="BreathBar" type="ProgressBar" parent="HUDContainer/BarsPanel/BarsMargin/BarsVBox"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(240, 18)
+theme_override_styles/background = SubResource("StyleBoxFlat_breath_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_breath_fill")
+max_value = 12.0
+value = 12.0
+show_percentage = false
+
+[node name="BreathLabel" type="Label" parent="HUDContainer/BarsPanel/BarsMargin/BarsVBox/BreathBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 3
+text = "Aire"
 horizontal_alignment = 2
 vertical_alignment = 1
 

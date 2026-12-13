@@ -5,6 +5,16 @@ class_name BasePlayer
 @export var speed := 5.0
 @export var sprint_speed := 8.0
 @export var crouch_speed := 2.5
+
+# Swimming / wading. The level provides water via a node in group "p1_water" with
+# `water_depth_at(world_pos: Vector3) -> float` (metres of water above ground, 0 = dry).
+@export var swim_depth_threshold := 1.1      # depth (m) at which the player swims
+@export var swim_speed_mult := 0.55          # horizontal speed multiplier while swimming
+@export var wade_speed_mult := 0.85          # shallow water (0 < depth < threshold)
+@export var swim_breath_max := 12.0          # seconds of breath
+@export var swim_breath_drain_per_s := 1.0   # breath lost per second while swimming
+@export var swim_breath_regen_per_s := 3.0   # breath regained per second out of deep water
+@export var swim_drown_damage_per_s := 0.06  # FRACTION of max HP per second at 0 breath
 @export var jump_velocity := 4.5
 @export var mouse_sensitivity := 0.003
 @export var crouch_height := 0.9
@@ -55,6 +65,7 @@ var stat_points := 0
 # Señales para el HUD
 signal health_changed(new_value: float, max_value: float)
 signal mana_changed(new_value: float, max_value: float)
+signal breath_changed(current: float, max_value: float)
 signal xp_changed(xp: float, xp_max: float, level: int)
 signal player_died
 signal level_up(new_level: int, points: int)
@@ -76,6 +87,10 @@ var inventory: Inventory
 var equipment: Equipment
 var gold := 0
 @export var pickup_range := 3.0
+## Drops closer than this are pickable regardless of where the camera points.
+@export var pickup_close_range := 1.8
+## Facing cone for drops beyond pickup_close_range (dot of view dir vs direction to drop).
+@export var pickup_facing_dot := 0.3
 signal gold_changed(amount: int)
 signal item_picked_up(item_id: String, quantity: int)
 signal equipment_changed
@@ -84,6 +99,10 @@ signal equipment_changed
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var can_attack := true
 var is_dead := false
+var swim_breath: float = 12.0
+var is_swimming := false
+var water_depth := 0.0
+var _water_provider: Node = null
 # Downed state (canon MVP #5): el player entra acá ANTES de muerte real.
 # Si no revive en downed_time_s, _actual_die() se ejecuta y drop/loot se dispara.
 # Canon 2026-04-23 v2: total 15s en 3 tramos de arrastre, más lento que v1.
@@ -148,6 +167,7 @@ func _ready() -> void:
 	_load_character_stats()
 	recalculate_stats()
 	health = max_health
+	swim_breath = swim_breath_max
 	mana = max_mana
 	_setup_player_models()
 	_setup_inventory()
@@ -265,25 +285,34 @@ func pickup_item(drop: Node) -> bool:
 		return true
 	return false
 
+## Best drop to pick up right now, or null. Shared by [E] and the on-screen hint so they agree.
+## Root cause of the "unreliable pickup" bug: the facing cone (dot > 0.5, measured from the
+## camera ~1.6 m up) rejected anything near the feet (a potion 1 m away is ~58 deg below the
+## horizon), and owner-locked drops in front shadowed free ones behind them.
+func _find_pickup_candidate() -> Node3D:
+	var best: Node3D = null
+	var best_dist := pickup_range
+	var forward: Vector3 = -camera.global_basis.z
+	for drop_node: Node in get_tree().get_nodes_in_group("drops"):
+		var drop3d: Node3D = drop_node as Node3D
+		if drop3d == null or not (drop_node is ItemDrop or drop_node is GroundItem or drop_node is GoldDrop):
+			continue
+		if drop_node.has_method("can_pickup_by") and not drop_node.can_pickup_by(self):
+			continue
+		var dist := global_position.distance_to(drop3d.global_position)
+		if dist > best_dist:
+			continue
+		if dist > pickup_close_range:
+			var to_drop: Vector3 = (drop3d.global_position - camera.global_position).normalized()
+			if to_drop.dot(forward) <= pickup_facing_dot:
+				continue
+		best_dist = dist
+		best = drop3d
+	return best
+
+
 func _try_pickup_nearby() -> void:
-	var drops: Array[Node] = get_tree().get_nodes_in_group("drops")
-	var closest_drop: Node3D = null
-	var closest_dist := pickup_range
-
-	for drop_node: Node in drops:
-		var item_drop: Node3D = drop_node as Node3D
-		if item_drop == null:
-			continue
-		if not (drop_node is ItemDrop or drop_node is GroundItem or drop_node is GoldDrop):
-			continue
-		var dist := global_position.distance_to(item_drop.global_position)
-		if dist <= pickup_range:
-			var to_drop: Vector3 = (item_drop.global_position - camera.global_position).normalized()
-			var forward: Vector3 = -camera.global_basis.z
-			if to_drop.dot(forward) > 0.5 and dist < closest_dist:
-				closest_dist = dist
-				closest_drop = item_drop
-
+	var closest_drop := _find_pickup_candidate()
 	if closest_drop:
 		pickup_item(closest_drop)
 
@@ -641,6 +670,7 @@ func _physics_process(delta: float) -> void:
 
 	_regenerate(delta)
 	_tick_statuses(delta)
+	_update_swim(delta)
 
 	# Dash activo — tween controla global_position directo. Cortamos WASD/knockback.
 	if dash_locked:
@@ -706,8 +736,10 @@ func _physics_process(delta: float) -> void:
 	var current_speed := speed
 	if is_crouching:
 		current_speed = crouch_speed
-	elif Input.is_action_pressed("sprint") and not channeling:
+	elif Input.is_action_pressed("sprint") and not channeling and not is_swimming:
 		current_speed = sprint_speed
+	# Water: swimming is slow and cannot sprint; wading only slows slightly.
+	current_speed = _water_adjusted_speed(current_speed)
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
@@ -752,7 +784,7 @@ func _update_drop_labels() -> void:
 	# (3x el pickup range) — no hace falta apuntar con el crosshair para verlos.
 	var label_range := pickup_range * 3.0
 	var forward: Vector3 = -camera.global_basis.z
-	var hint_text := ""
+	var hint_text := "Presioná [E] para recoger" if _find_pickup_candidate() != null else ""
 
 	for drop_node: Node in get_tree().get_nodes_in_group("drops"):
 		if not drop_node.has_method("show_label"):
@@ -765,12 +797,6 @@ func _update_drop_labels() -> void:
 			drop_node3d.call("show_label")
 		else:
 			drop_node3d.call("hide_label")
-
-		# Hint de pickup. Canon v2: oro tambien pickup manual con [E].
-		if hint_text == "" and (drop_node is ItemDrop or drop_node is GroundItem or drop_node is GoldDrop) and dist <= pickup_range:
-			var to_drop: Vector3 = (drop_node3d.global_position - camera.global_position).normalized()
-			if to_drop.dot(forward) > 0.5:
-				hint_text = "Presioná [E] para recoger"
 
 	# Labels de interactuables (cofres, etc.) — se muestran al apuntarlos con el crosshair
 	for node: Node in get_tree().get_nodes_in_group("interactables"):
@@ -937,6 +963,54 @@ func is_stunned() -> bool:
 ## the individual flags, anywhere an in-flight action has to stop.
 func is_incapacitated() -> bool:
 	return is_dead or is_downed or is_stunned()
+
+
+func _water_adjusted_speed(current: float) -> float:
+	if is_swimming:
+		return minf(current, speed) * swim_speed_mult  # no sprint in deep water
+	if water_depth > 0.0:
+		return current * wade_speed_mult
+	return current
+
+
+## Water provider (floor level node in group "p1_water"); cached, absent = always dry.
+func _get_water_provider() -> Node:
+	if _water_provider == null or not is_instance_valid(_water_provider):
+		_water_provider = get_tree().get_first_node_in_group("p1_water")
+	return _water_provider
+
+
+func get_water_depth() -> float:
+	var provider := _get_water_provider()
+	if provider == null or not provider.has_method("water_depth_at"):
+		return 0.0
+	return maxf(float(provider.call("water_depth_at", global_position)), 0.0)
+
+
+## Per physics tick: refresh depth, drain/refill breath, apply drowning at 0 breath.
+func _update_swim(delta: float) -> void:
+	water_depth = get_water_depth()
+	is_swimming = water_depth >= swim_depth_threshold
+	var prev_breath := swim_breath
+	if is_swimming:
+		swim_breath = maxf(swim_breath - swim_breath_drain_per_s * delta, 0.0)
+		if swim_breath <= 0.0:
+			_apply_drown_damage(max_health * swim_drown_damage_per_s * delta)
+	else:
+		swim_breath = minf(swim_breath + swim_breath_regen_per_s * delta, swim_breath_max)
+	if swim_breath != prev_breath:
+		breath_changed.emit(swim_breath, swim_breath_max)
+
+
+## Drowning ignores DEF/resists (not an attack) but respects dead/downed like take_damage.
+func _apply_drown_damage(amount: float) -> void:
+	if is_dead or is_downed or amount <= 0.0:
+		return
+	time_since_last_hit = 0.0
+	health = clamp(health - amount, 0, max_health)
+	health_changed.emit(health, max_health)
+	if health <= 0:
+		die()
 
 
 func take_damage(amount: float, element: String = "", attacker: Node = null) -> void:

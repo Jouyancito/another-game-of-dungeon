@@ -32,6 +32,8 @@ func _ready() -> void:
 	label_3d.visible = false
 	LootStyle.build_label_bg(self, label_3d, 1, LootStyle.BG_GOLD_DARK)
 
+	LootStyle.settle_to_ground(self)
+
 	# Intentar fusionar con oro cercano
 	call_deferred("_try_merge_nearby")
 
@@ -106,6 +108,7 @@ func pickup(picker_node: Node = null) -> Dictionary:
 
 ## Animacion arc al aterrizar (copia ground_item.gd:56-67).
 func arc_to(target: Vector3) -> void:
+	set_meta("loot_arcing", true)
 	var start := global_position
 	var peak := start.lerp(target, 0.5)
 	peak.y = maxf(start.y, target.y) + 0.7

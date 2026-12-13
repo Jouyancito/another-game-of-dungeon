@@ -54,6 +54,10 @@ func _update_fly_y_at(pos: Vector3) -> void:
 		_current_fly_y = hit.position.y + fly_altitude
 
 
+func _avoids_deep_water() -> bool:
+	return false  # flyer
+
+
 func _apply_gravity(_delta: float) -> void:
 	# Solo mantener altura en idle y circling
 	if state == BirdState.IDLE or state == BirdState.CIRCLING:

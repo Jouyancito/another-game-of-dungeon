@@ -26,6 +26,7 @@ var _picked_up := false
 func _ready() -> void:
 	add_to_group("drops")
 	_base_y = global_position.y
+	LootStyle.settle_to_ground(self)
 	_time = randf() * TAU
 
 	if item_id != "":

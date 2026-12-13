@@ -481,6 +481,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_apply_gravity(delta)
+	_rescue_if_submerged()
 	_validate_target()
 	_contact_aura_tick(delta)
 

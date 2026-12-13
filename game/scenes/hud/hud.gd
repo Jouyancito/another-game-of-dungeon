@@ -4,6 +4,7 @@ extends CanvasLayer
 @onready var health_label: Label = $HUDContainer/BarsPanel/BarsMargin/BarsVBox/HealthBar/HealthLabel
 @onready var mana_bar: ProgressBar = $HUDContainer/BarsPanel/BarsMargin/BarsVBox/ManaBar
 @onready var mana_label: Label = $HUDContainer/BarsPanel/BarsMargin/BarsVBox/ManaBar/ManaLabel
+@onready var breath_bar: ProgressBar = $HUDContainer/BarsPanel/BarsMargin/BarsVBox/BreathBar
 @onready var hotbar_slots: HBoxContainer = $HUDContainer/HotbarPanel/HotbarMargin/HotbarSlots
 @onready var crosshair: Control = $Crosshair
 @onready var xp_bar: ProgressBar = $HUDContainer/BarsPanel/BarsMargin/BarsVBox/XpBar
@@ -322,6 +323,9 @@ func connect_to_player(player: Node) -> void:
 	player.health_changed.connect(_on_health_changed)
 	player.mana_changed.connect(_on_mana_changed)
 	player.xp_changed.connect(_on_xp_changed)
+	if player.has_signal("breath_changed"):
+		player.breath_changed.connect(_on_breath_changed)
+		_on_breath_changed(player.swim_breath, player.swim_breath_max)
 	player.player_died.connect(_on_player_died)
 	if player.has_signal("player_downed"):
 		player.player_downed.connect(_on_player_downed)
@@ -355,6 +359,13 @@ func _on_mana_changed(new_value: float, max_value: float) -> void:
 	mana_bar.max_value = max_value
 	mana_bar.value = new_value
 	mana_label.text = "%d/%d" % [new_value, max_value]
+
+
+## Swim-breath bar: visible only while swimming or recovering (breath < max).
+func _on_breath_changed(current: float, max_value: float) -> void:
+	breath_bar.max_value = max_value
+	breath_bar.value = current
+	breath_bar.visible = current < max_value - 0.001
 
 
 func _on_xp_changed(current_xp: float, max_xp: float, current_level: int) -> void:

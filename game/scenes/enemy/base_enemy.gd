@@ -34,6 +34,21 @@ enum SubTier { A, B, C, BOSS }
 @export var sub_tier: SubTier = SubTier.A  # A=fauna, B=depredador, C=alfa, BOSS=jefe
 @export var habitat_type: String = "open_field"  # "open_field" | "water_edge" | "cave" | "aerial" | "boss_arena"
 
+# Deep-water avoidance (ground mobs). Water comes from a node in group "p1_water" with
+# `water_depth_at(world_pos) -> float`. Mobs stop at the shore instead of crossing.
+@export var max_wade_depth := 0.9
+@export var water_probe_time := 0.25   # look-ahead (s) along the horizontal velocity
+var _water_provider: Node = null
+var _water_retry := 0
+## Ground mobs that end up deeper than max_wade_depth (knockback, spawn, hop) are moved to the
+## nearest dry spot instead of staying submerged at the bottom.
+@export var submerge_rescue: bool = true
+@export var rescue_check_interval := 0.5
+@export var rescue_ring_step := 1.5
+@export var rescue_max_radius := 40.0
+const RESCUE_DRY_DEPTH := 0.3
+var _rescue_next_ms := 0
+
 # Knockback
 @export var mass := 1.0  # 0.5 = liviano (slime), 1.0 = normal, 5.0 = pesado (boss)
 @export var knockback_resistance := 0.0  # 0.0 = sin resistencia, 1.0 = inmune
@@ -663,6 +678,9 @@ func _idle_behavior(_delta: float) -> void:
 
 const SEPARATION_MAX_NEIGHBOURS := 8
 
+const SEPARATION_EVERY := 4
+var _sep_tick: int = int(get_instance_id()) % SEPARATION_EVERY + 1
+var _sep_push: Vector3 = Vector3.ZERO
 var _sep_query: PhysicsShapeQueryParameters3D = null
 
 
@@ -726,11 +744,97 @@ func _separation_push() -> Vector3:
 ## Se llama en TODAS las ramas de _physics_process, incluida la de ataque que deja
 ## la velocidad en cero — la manada reportada estaba apilada mordiendo, quieta.
 func _move_body() -> void:
+	_rescue_if_submerged()
+	_avoid_deep_water()
 	if separation_strength > 0.0:
-		var push := _separation_push()
-		velocity.x += push.x * separation_strength
-		velocity.z += push.z * separation_strength
+		# Round 3 hitch fix: the shape query is the priciest thing a mob does per tick (167 mobs x 60 Hz).
+		# The push is recomputed every SEPARATION_EVERY ticks (staggered per mob by instance id) and the
+		# cached vector is applied every tick - separation is a slow drift, 15 Hz is indistinguishable.
+		_sep_tick -= 1
+		if _sep_tick <= 0:
+			_sep_tick = SEPARATION_EVERY
+			_sep_push = _separation_push()
+		velocity.x += _sep_push.x * separation_strength
+		velocity.z += _sep_push.z * separation_strength
 	move_and_slide()
+
+
+## Flyers and aquatic mobs override/skip this: only ground walkers refuse deep water.
+func _avoids_deep_water() -> bool:
+	return habitat_type != "aerial" and habitat_type != "water_edge"
+
+
+func _water_depth_at(pos: Vector3) -> float:
+	if _water_provider == null or not is_instance_valid(_water_provider):
+		_water_provider = null
+		_water_retry -= 1
+		if _water_retry > 0:
+			return 0.0
+		_water_retry = 60  # absent provider: re-check about once a second, not every tick
+		_water_provider = get_tree().get_first_node_in_group("p1_water")
+		if _water_provider == null or not _water_provider.has_method("water_depth_at"):
+			_water_provider = null
+			return 0.0
+	return float(_water_provider.call("water_depth_at", pos))
+
+
+## Throttled (~rescue_check_interval): if this ground mob is in water deeper than
+## max_wade_depth, teleport it to the nearest point with depth < RESCUE_DRY_DEPTH.
+func _rescue_if_submerged() -> void:
+	if not submerge_rescue or is_dead or not is_inside_tree() or not _avoids_deep_water():
+		return
+	var now := Time.get_ticks_msec()
+	if _rescue_next_ms == 0:
+		# Desync the first check: every mob started at 0 and re-checked in the same tick, every 0.5 s.
+		_rescue_next_ms = now + randi() % maxi(int(rescue_check_interval * 1000.0), 1)
+	if now < _rescue_next_ms:
+		return
+	_rescue_next_ms = now + int(rescue_check_interval * 1000.0)
+	if _water_depth_at(global_position) <= max_wade_depth:
+		return
+	var spot: Variant = _find_dry_spot()
+	if spot == null:
+		return
+	var dry: Vector3 = spot
+	var from := Vector3(dry.x, global_position.y + 50.0, dry.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 100.0, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var y: float = hit.position.y + 0.1 if not hit.is_empty() else global_position.y + 0.5
+	global_position = Vector3(dry.x, y, dry.z)
+	velocity = Vector3.ZERO
+
+
+## Rings outward from the current position, 1.5 m apart, until a dry point is found.
+func _find_dry_spot() -> Variant:
+	var origin := global_position
+	var r := rescue_ring_step
+	while r <= rescue_max_radius:
+		var n := maxi(8, int(TAU * r / rescue_ring_step))
+		for i in n:
+			var a := TAU * float(i) / float(n)
+			var p := origin + Vector3(cos(a), 0.0, sin(a)) * r
+			if _water_depth_at(p) < RESCUE_DRY_DEPTH:
+				return p
+		r += rescue_ring_step
+	return null
+
+
+## Probe where the velocity is taking us; if that is deep water, slide along the bank
+## (keep the axis that stays dry) or stop. One provider call per moving tick when dry.
+func _avoid_deep_water() -> void:
+	if not _avoids_deep_water():
+		return
+	var h := Vector3(velocity.x, 0.0, velocity.z)
+	if h.length_squared() < 0.0001:
+		return
+	var ahead := h * water_probe_time
+	if _water_depth_at(global_position + ahead) <= max_wade_depth:
+		return
+	var keep_x := _water_depth_at(global_position + Vector3(ahead.x, 0.0, 0.0)) <= max_wade_depth
+	var keep_z := _water_depth_at(global_position + Vector3(0.0, 0.0, ahead.z)) <= max_wade_depth
+	velocity.x = velocity.x if keep_x else 0.0
+	velocity.z = velocity.z if keep_z else 0.0
 
 
 ## Movimiento hacia el target — override para movimiento custom (ej: saltos)
