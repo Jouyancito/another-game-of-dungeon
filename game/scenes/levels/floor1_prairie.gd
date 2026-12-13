@@ -19,7 +19,7 @@ extends Node3D
 ## exploración, sino veo lo que hay al otro lado del mapa altiro y zzz, se
 ## identifica muy rápido que hay un lugar de jefe o escenario alternativo"*.
 ## OJO: agrandar esto SOLO no cumple ese objetivo — ver la nota de frecuencia en
-## _setup_terrain_noise() y TERRAIN_MAX_HEIGHT. El tamaño da la caminata; la
+## _setup_terrain_noise() y P1_SWELL_AMP. El tamaño da la caminata; la
 ## oclusión da la exploración.
 @export var proc_bounds: Vector2 = Vector2(780.0, 780.0)
 
@@ -123,6 +123,14 @@ const CRYSTAL_LIGHT_RANGE: float = 22.0      # quick-win: 10→22 for visible co
 # directional sun, not as the sole light source.
 const CRYSTAL_LIGHT_ENERGY: float = 4.5
 const CRYSTAL_AMBIENT_ENERGY: float = 0.25   # legacy — ya no se usa (flood gigante eliminado; fill en WorldEnv)
+## false = no floating mid-air shards (Joan round 3: confetti). The ceiling formations
+## (_build_ceiling_crystals) and the ground clusters (_build_ground_crystals) replace them.
+const CRYSTAL_FLOATING_FIELD: bool = false
+## Pale blue-white palette shared by the vault, the hanging formations and the ground clusters.
+const CRYSTAL_PALE: Array[Color] = [
+	Color(0.50, 0.74, 1.0), Color(0.62, 0.82, 1.0), Color(0.42, 0.66, 0.97), Color(0.80, 0.92, 1.0),
+]
+const CRYSTAL_GROUND_CLUSTERS: int = 16
 const CRYSTAL_MONARCH_COUNT: int = 3         # cristales gigantes "príncipe"
 const CRYSTAL_LIGHTS_EVERY: int = 2          # 3->2: more real lights per cluster now that they're the only source
 const CEILING_BIOLUM_PATCHES: int = 50       # parches bioluminiscentes en el techo
@@ -130,6 +138,8 @@ const CEILING_BIOLUM_COLOR: Color = Color(0.4, 0.7, 0.55)  # verde azulado orgá
 
 # Landmarks
 const PILLAR_COUNT: int = 6
+const PILLAR_RADIUS_MIN: float = 6.0
+const PILLAR_RADIUS_MAX: float = 9.0
 
 # Vegetation
 const TREE_COUNT: int = 200
@@ -167,59 +177,40 @@ const PATROL_ENEMY_COUNT: int = 8
 ## REGLA: esta constante y `proc_bounds` están acopladas. Si el mapa vuelve a cambiar de
 ## tamaño, recalcular para mantener el paso en ~6 m o la entrada se vuelve a tapar.
 const TERRAIN_RESOLUTION: int = 128      # grid cells por lado (128*128 = 16384 verts)
-## Amplitude of the base hill noise ONLY (Section 1 of _compute_height_at) — NOT
-## the overall height ceiling of the map. Historically this doubled as the color
-## ramp's normalisation divisor too, which was wrong: Round-C's bowl/mountain rise
-## (added 2026-07-20, see BOWL_RISE_BASE etc. below) pushes real terrain to ~40m+
-## near the border, so normalising by 9.0 clamped ~82% of the playable disc to the
-## top of the color ramp (measured via game/scenes/dev/_height_probe.gd — see
-## color-normalisation bugfix, 2026-07-30). Use TERRAIN_COLOR_MAX_HEIGHT below for
-## normalisation; this constant stays scoped to what it actually names: hill noise.
-## 2026-08-07: 9.0 -> 16.0. Con el jugador en 1.80 m, una colina de 9 m sobre un
-## mapa de 600 m no esconde NADA a media distancia — se veía el mapa entero de un
-## vistazo y los POIs de jefe se identificaban desde el spawn. 16 m es ~9 jugadores:
-## a 80-150 m tapa lo que sigue, que es la distancia a la que se decide hacia dónde
-## caminar. No sube el techo del mapa (el borde ya llega a ~40 m por bowl+mountain);
-## sube el relieve del INTERIOR, que es donde se explora.
-const TERRAIN_MAX_HEIGHT: float = 16.0   # alto max de colinas (solo ruido base)
-const TERRAIN_NOISE_FREQ: float = 0.004  # frecuencia baja = features grandes
-const TERRAIN_NOISE_OCTAVES: int = 3
-const TERRAIN_EDGE_RISE: float = 6.0     # subida hacia los bordes (acantilados)
-const FLAT_RADIUS_BASE: float = 50.0     # spawn-bowl flatten radius (pre-scale) — single source
-
-## Round-A #3 broad swell amplitude (unscaled — see _compute_height_at section 2 swell block).
-const TERRAIN_SWELL_MAX_HEIGHT: float = 3.5
+## P1 relief (game/docs/p1_generacion.md §3, 2026-11-27). There is NO radial bowl: the terrain
+## is rolling noise plus ONE general fall toward the oasis, which is the closed low point every
+## river ends in. Heights are metres at the demo scale; the fall term grows with the map
+## (distances do), the swell does not. Replaces the 2026-07-20 radial bowl + border mountain
+## (BOWL_RISE / BOWL_LIP / MOUNTAIN_EXTRA / MOUNTAIN_JAG) on purpose: reality has no rim.
+const P1_BASE_Y: float = 4.0            # lifts the oasis floor to ~+1 so the whole map is >= 0
+const P1_SWELL_AMP: float = 7.0         # rolling relief, +-metres (3 noise octaves 160/70/30 m)
+const P1_SLOPE: float = 0.07            # general fall toward the oasis, m per m
+const P1_OASIS_DIP: float = 4.0         # the oasis basin, gaussian depth (3.0 -> 4.0, 2026-11-28: a real pond, not a puddle at a river junction)
+const P1_OASIS_DIP_R: float = 32.0      # 25 -> 32: shoreline ~16 m out
+const P1_OASIS_WATER_LIFT: float = 2.0  # the sheet rides this far above the un-carved basin floor
+const P1_OASIS_CALM_R: Vector2 = Vector2(10.0, 60.0)  # swell fades out near the oasis (a still pond)
+const P1_FALL_MAX_DIST_BASE: float = 410.0  # farthest wall point from the oasis, demo scale
+const FLAT_RADIUS_BASE: float = 0.0      # the centre is no longer a spawn bowl (entrance moved); kept so the scatter guards read 0
 ## Round-A #2 dirt/rock outcrop bump — threshold + max added metres (unscaled).
-## Hoisted from a local const inside _compute_height_at so TERRAIN_COLOR_MAX_HEIGHT
-## below can reference the same single source instead of a second copy that could drift.
 const TERRAIN_OUTCROP_THRESHOLD: float = 0.7    # top ~15% of noise values trigger an outcrop
 const TERRAIN_OUTCROP_MAX_ADD: float   = 2.5    # max added metres; ~1.5m/6m slope ≈ 14° — climbable
-## Round-C radial bowl / Task 1 mountain-slope rise — metres at _scale=1.0 (the demo
-## map). Hoisted from local consts inside _compute_height_at for the same reason.
-const BOWL_RISE_BASE: float = 12.0      # metres gained from flat_radius edge to border
-const BOWL_LIP_RISE_BASE: float = 4.0   # extra metres in the last 15% (visual border lip)
-const MOUNTAIN_EXTRA_MAX: float = 14.0  # extra metres at full ridge (on top of the baseline)
-const MOUNTAIN_JAG_MAX: float = 7.0     # extra metres of broken-rock detail at full ridge
+## No outcrop bump this close to the oasis: the basin must stay a clean bowl for the water.
+const P1_OUTCROP_MIN_OASIS_DIST: float = 40.0
 
-## Theoretical ceiling of _compute_height_at() at _scale=1.0 — the sum of every
-## additive term's maximum, hit simultaneously (worst case; real sampled max is
-## lower, ~40.7m per _height_probe.gd, because noise/ridge/outcrop rarely peak at
-## the same point). This is a DERIVED constant, not a new magic number: bump any
-## term above and this updates automatically, so the color ramp cannot silently
-## drift out of sync with the generator again (see TERRAIN_MAX_HEIGHT doc comment).
-## _scale-dependent terms (bowl/mountain) are re-derived per map size in generate()
-## as _terrain_color_max_height — this const is the scale=1.0 (demo map) case.
+## Theoretical ceiling of _compute_height_at() at _scale=1.0, the sum of every additive term's
+## maximum. DERIVED, not a magic number: the colour ramp cannot drift from the generator.
+## The fall term re-scales per map in generate() as _terrain_color_max_height.
 const TERRAIN_COLOR_MAX_HEIGHT: float = (
-	TERRAIN_MAX_HEIGHT + TERRAIN_SWELL_MAX_HEIGHT + TERRAIN_OUTCROP_MAX_ADD
-	+ BOWL_RISE_BASE + BOWL_LIP_RISE_BASE + MOUNTAIN_EXTRA_MAX + MOUNTAIN_JAG_MAX
+	P1_BASE_Y + P1_SWELL_AMP + P1_SLOPE * P1_FALL_MAX_DIST_BASE + TERRAIN_OUTCROP_MAX_ADD
 )
 
 # ── Round-B: Streams ──────────────────────────────────────────────────────────
-# 3 stream channels carved deterministically from world_seed (no _rng — pure math).
+# 2-4 stream channels (P1 rivers, see _build_stream_polylines), deterministic from world_seed (no _rng).
 # Each stream is a polyline of control points (Vector2 xz); the channel is
 # a smoothstep-sided trench STREAM_DEPTH deep, STREAM_HALF_WIDTH either side.
 # SPAWN BOWL SACRED: carve is clamped to dist_center > FLAT_RADIUS_BASE * _scale + STREAM_HALF_WIDTH.
-const STREAM_COUNT: int = 3
+## Every P1 river is wet (they all end in the oasis); the old dry watercourse (index 2) is gone.
+const DRY_STREAM_INDEX: int = -1
 const STREAM_HALF_WIDTH: float = 4.0    # metres either side of centreline (8m channel > 6.25m grid step → carve reliably lands on vertices)
 # 1.3 m + flat inner floor: 0.8 m spread over a full-width smoothstep dish was
 # invisible at eye level — the channel read as a grass hollow, not a cut
@@ -306,7 +297,6 @@ var SCENE_SCORPION: PackedScene
 var SCENE_HAWK: PackedScene
 var SCENE_GOAT: PackedScene
 var SCENE_WASP: PackedScene
-var SCENE_FROG: PackedScene
 var SCENE_JABALI: PackedScene
 var SCENE_SPIDER: PackedScene
 var SCENE_BANDIT_LEADER: PackedScene
@@ -316,18 +306,23 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _border_noise_offsets: Array[float] = []
 
 # Terrain state
-var _terrain_noise: FastNoiseLite
-## Dedicated noise for terrain color variation — decoupled from _terrain_noise so
-## color patch frequencies are independent of _scale and always match the documented
+## P1 layout of this seed (POISystem.landmarks() + the biome landmarks placed by
+## _place_biome_landmarks()): Vector2 (x, z) under king / entry / oasis / golem / bear /
+## bandits, plus ak / ae angles. The single source for relief, rivers, POIs and enemies.
+var _p1: Dictionary = {}
+## Rolling-relief octaves (160 / 70 / 30 m) and forest-patch octaves (90 / 40 m).
+var _relief_noises: Array[FastNoiseLite] = []
+var _forest_noises: Array[FastNoiseLite] = []
+## The king's building sits on a level plateau at this height (set before the carve).
+var _king_floor_y: float = 0.0
+var _king_plateau_valid: bool = false
+## Dedicated noise for terrain color variation — color patch frequencies are independent of _scale and always match the documented
 ## sizes: ~40m large patches (sample * 0.025) and ~8m fine grain (sample * 0.125).
 var _color_noise: FastNoiseLite
 ## Dedicated noise for dirt/rock outcrops (Feature Round-A #2).
 ## Frequency 0.05 is scale-independent (sampled in world coords, not divided by _scale).
 ## Cells where this > OUTCROP_THRESHOLD AND dist_center > flat_radius get a height bump.
 var _outcrop_noise: FastNoiseLite
-## Dedicated low-frequency noise for broad terrain swells (Feature Round-A #3).
-## Frequency 0.0015 — one full wave ≈ 667 m, so at 600m we get gentle rolls (not flat disc).
-var _swell_noise: FastNoiseLite
 ## Round-B: micro-jitter for stream centrelines. Low frequency so curves are gentle,
 ## not jagged. Seeded from world_seed+71 to stay independent of all other noise layers.
 var _stream_jitter_noise: FastNoiseLite
@@ -355,17 +350,6 @@ var _kit_convex_cache: Dictionary = {}
 ## to fall at MIN_GRADE) and everything reads FROM it: the carve cuts down to
 ## it, the water sits a fixed fill above it, pools are scour BELOW it.
 var _stream_bed_profile: Array = []
-## Task 1 (2026-07-20): high-frequency noise that breaks the border-ring mountain
-## rise into broken rock-face masses instead of a perfectly smooth radial ramp.
-## Sampled in raw world coords (scale-independent), only applied outside
-## flat_radius — see _compute_height_at.
-var _ridge_detail_noise: FastNoiseLite
-## Deterministic per-seed phase offsets for _ridge_factor_at_angle() — hashed from
-## world_seed (same idiom as _build_stream_polylines' hash_offset) so each seed
-## gets a different azimuthal ruggedness pattern without needing an _rng draw.
-var _ridge_phase_a: float = 0.0
-var _ridge_phase_b: float = 0.0
-var _ridge_phase_c: float = 0.0
 ## Precomputed stream polylines (xz pairs). Built once by _build_stream_polylines()
 ## which is called from _setup_terrain_noise(). Each stream is an Array[Vector2].
 var _stream_polylines: Array = []
@@ -402,6 +386,7 @@ var _crystal_ceiling: CrystalCeiling = null
 # ── Ready ─────────────────────────────────────────────────────────────────────
 
 func _ready() -> void:
+	add_to_group("p1_water")   # water_depth_at() provider for the player / mobs
 	# --finish=N picks the stone/timber finish level (see ENTRANCE_FINISH). Read here
 	# as well as in the capture harness so the ramp can be walked in the real game,
 	# not only shot from fixed cameras — a still hides what a step through the doorway
@@ -411,6 +396,9 @@ func _ready() -> void:
 			ENTRANCE_FINISH = clampi(int(a.split("=", true, 1)[1]), 0, 3)
 		elif a.begins_with("--rocksat="):
 			ROCK_SAT = clampi(int(a.split("=", true, 1)[1]), 0, ROCK_SAT_STEPS.size() - 1)
+		elif a.begins_with("--seed="):
+			# Dev: open a given world seed straight from the command line (playtests).
+			GameManager.world_seed = maxi(int(a.split("=", true, 1)[1]), 0)
 
 	# Cargar escenas de enemigos nuevos
 	SCENE_RAT = load("res://scenes/enemy/rat.tscn")
@@ -424,7 +412,6 @@ func _ready() -> void:
 	SCENE_HAWK = load("res://scenes/enemy/hawk.tscn")
 	SCENE_GOAT = load("res://scenes/enemy/goat.tscn")
 	SCENE_WASP = load("res://scenes/enemy/wasp.tscn")
-	SCENE_FROG = load("res://scenes/enemy/frog.tscn")
 	SCENE_JABALI = load("res://scenes/enemy/jabali.tscn")
 	SCENE_SPIDER = load("res://scenes/enemy/spider.tscn")
 	SCENE_BANDIT_LEADER = load("res://scenes/enemy/bandit_leader.tscn")
@@ -450,19 +437,33 @@ func _ready() -> void:
 
 ## Pipeline de generación completo. Idempotente: regenerate() lo re-invoca tras limpiar.
 ## Cada fase está protegida por active_layers para que proc_lab itere subconjuntos.
+## Per-step wall-clock of generate() in ms, filled by _lap(). Read by dev perf benches.
+var gen_timings: Array = []
+var _lap_t0: int = 0
+
+
+func _lap(step: String) -> void:
+	var now: int = Time.get_ticks_usec()
+	gen_timings.append([step, (now - _lap_t0) / 1000.0])
+	_lap_t0 = now
+
+
 func generate() -> void:
+	gen_timings.clear()
+	_water_depth_cache.clear()
+	_lap_t0 = Time.get_ticks_usec()
 	_rng.seed = world_seed
 	_scale = _proc_scale()
 	_border_radius_base = BORDER_RADIUS_BASE * _scale
-	# Color-ramp ceiling for _height_to_color — same additive terms as _compute_height_at,
-	# with the _scale-dependent ones (bowl/mountain rise) scaled the same way so a small
-	# proc_lab cell doesn't get normalised against the full 600m map's height range.
+	# Color-ramp ceiling for _height_to_color: same additive terms as _compute_height_at; the
+	# fall toward the oasis grows with the map (distances do), swell/outcrop do not.
 	_terrain_color_max_height = (
-		TERRAIN_MAX_HEIGHT + TERRAIN_SWELL_MAX_HEIGHT + TERRAIN_OUTCROP_MAX_ADD
-		+ (BOWL_RISE_BASE + BOWL_LIP_RISE_BASE + MOUNTAIN_EXTRA_MAX + MOUNTAIN_JAG_MAX) * _scale
+		P1_BASE_Y + P1_SWELL_AMP + P1_SLOPE * P1_FALL_MAX_DIST_BASE * _scale + TERRAIN_OUTCROP_MAX_ADD
 	)
 	_precalculate_border()
+	_p1 = POISystem.landmarks(world_seed, proc_bounds, _wall_radius_at)
 	_setup_terrain_noise()
+	_lap("setup_noise")
 
 	# 1. Atmósfera — CrystalCeiling ahora es el dueño único del techo: geometría del
 	# techo de roca + AMBAS luces ambientales (sus propias CeilingLight/FocusLight,
@@ -498,19 +499,28 @@ func generate() -> void:
 	# no pre-declared child) that keeps the export's `true` default — set it here
 	# so both paths agree.
 	_crystal_ceiling.show_ceiling_plane = false
+	_lap("ceiling_setup")
 	if active_layers.get("crystals", true):
 		_build_crystal_field()
+		_lap("crystal_field")
+		_build_ceiling_crystals()
+		_build_ground_crystals()
+		_lap("ceiling_crystals")
 	if active_layers.get("pillars", true):
 		_build_landmark_pillars()
+		_lap("pillars")
 
 	# 2. Borde orgánico
 	if active_layers.get("border", true):
 		_build_organic_border()
+		_lap("border")
 
 	# 2.5. Terreno con relieve — siempre se genera (todo lo demás lee su altura).
 	if active_layers.get("terrain", true):
 		_generate_terrain_mesh()
 		_hide_flat_ground()
+		_lift_ambient_fauna()
+		_lap("terrain")
 
 	# 2.6. Round-B: Stream water ribbons + dry-channel pebble scatter.
 	# Placed after terrain so get_terrain_height is valid; before POIs so the
@@ -520,7 +530,9 @@ func generate() -> void:
 		# Bank profiles (tanda 3): the 6.25 m terrain grid cannot express a
 		# bank cross-section, so banks are dedicated geometry over the carve.
 		_build_stream_bank_profiles()
+		_cull_buried_bank_nodes()
 		_build_stream_ribbons()
+		_build_waterfalls()
 		# Fix 2: Riparian bank scatter — wet-edge environment just outside stream channel.
 		# Gated on vegetation layer so it toggles with the rest of scatter.
 		if active_layers.get("vegetation", true):
@@ -535,6 +547,7 @@ func generate() -> void:
 			# rivers concentrate the biome's trees at the water line, tanda-3
 			# refs (_references/prairie_rivers) call it "life at the bank".
 			_scatter_stream_trees()
+		_lap("streams")
 
 	# 3. POIs — ajustar al terreno antes de construir
 	var pois: Array = []
@@ -559,7 +572,7 @@ func generate() -> void:
 			if pois.is_empty():
 				push_warning("[floor1_lab] lab_poi_focus='%s' no salió con seed=%d — reseed (R)" % [lab_poi_focus, world_seed])
 		else:
-			pois = poi_system.generate_pois(world_seed, proc_bounds, _is_inside_border)
+			pois = poi_system.generate_pois(world_seed, proc_bounds, _is_inside_border, _wall_radius_at, _landmark_pois())
 		for poi in pois:
 			var p: POISystem.POI = poi as POISystem.POI
 			# La entrada se corrió al vértice de grilla más cercano antes de tallar el
@@ -578,19 +591,28 @@ func generate() -> void:
 				"altar":      _build_altar(p)
 				"well":       _build_well(p)
 				"pond":       _build_pond(p)
+		_lap("pois")
 
 	# 4. Vegetación
 	if active_layers.get("vegetation", true):
 		_generate_vegetation(pois)
+		_lap("vegetation")
 
 	# 4.5. Tapiz de hierba densa — MultiMeshInstance3D chunkeado (S3 perf red-line #3)
 	if active_layers.get("grass", true):
 		_build_grass_carpet()
+		_lap("grass")
+
+	# 4.55. Far tree LOD: impostors for every placed tree, so the distance has trees
+	# (real trees cull at ~120 m and used to pop in only when approached).
+	_build_far_trees()
+	_lap("far_trees_sync_part")
 
 	# 4.6. Ground detail scatter — sparse pebbles + small rocks + clover clumps.
 	# No colliders, low count, RNG-wrapped so enemy placement stays deterministic.
 	if active_layers.get("vegetation", true):
 		_scatter_ground_detail(pois)
+		_lap("ground_detail")
 
 	# 5. Jugador — ajustar a la altura del terreno
 	var entrance_pos: Vector3 = _find_entrance_pos(pois)
@@ -630,9 +652,16 @@ func generate() -> void:
 	if active_layers.get("enemies", true):
 		_spawn_poi_enemies(pois)
 		_spawn_field_enemies(pois, entrance_pos)
+		_lap("enemies")
+
+	# 6.4. Ground mobs never start in deep water (slimes sat at the bottom of the oasis/rivers).
+	_relocate_submerged_spawns()
 
 	# 6.5. Ajustar todos los enemigos y vegetación al terreno
 	_snap_all_to_terrain()
+	_start_enemy_sleep_tick()
+	if lab_poi_focus == "" and not skip_game_ui:
+		_warm_runtime_fx.call_deferred()
 
 	# 8 + 9. UI compartida — starter items + pausa/inventario/diario.
 	# proc_lab la omite: es banco de pruebas visual, no una partida.
@@ -640,6 +669,96 @@ func generate() -> void:
 		GameUISetup.grant_starter_items(GameManager.selected_class_scene)
 		# Va DESPUÉS del player y starter items porque inventory_ui usa GameManager.player_inventory
 		GameUISetup.setup_ui(self)
+	_lap("ui_end")
+
+
+## Round 3 hitch fix (Joan: "a veces se laggea"): ~170 mobs ran full AI + move_and_slide every physics
+## tick wherever they stood; with them frozen the p1_hitch_probe drops from 14 frames over 25 ms to 1.
+## Far, undisturbed mobs now sleep (process disabled) and wake when a player comes within range.
+## Sliced over ENEMY_SLEEP_SLICES ticks so the pass itself never spikes. Mobs that are provoked,
+## dead, or bosses stay awake (every mob keeps the player as `target` from spawn, so target is no signal).
+const ENEMY_SLEEP_DIST: float = 90.0
+const ENEMY_WAKE_DIST: float = 72.0
+const ENEMY_SLEEP_SLICES: int = 4
+var _enemy_sleep_slice: int = 0
+
+
+func _start_enemy_sleep_tick() -> void:
+	if lab_poi_focus != "" or get_node_or_null("EnemySleepTimer") != null:
+		return
+	var tm := Timer.new()
+	tm.name = "EnemySleepTimer"
+	tm.wait_time = 0.15
+	tm.timeout.connect(_enemy_sleep_tick)
+	add_child(tm)
+	tm.start()
+
+
+func _enemy_sleep_tick() -> void:
+	var players: Array[Node] = get_tree().get_nodes_in_group("player")
+	if players.is_empty():
+		return
+	var enemies: Array[Node] = get_tree().get_nodes_in_group("enemies")
+	_enemy_sleep_slice = (_enemy_sleep_slice + 1) % ENEMY_SLEEP_SLICES
+	var sleep_sq: float = ENEMY_SLEEP_DIST * ENEMY_SLEEP_DIST
+	var wake_sq: float = ENEMY_WAKE_DIST * ENEMY_WAKE_DIST
+	for i in range(_enemy_sleep_slice, enemies.size(), ENEMY_SLEEP_SLICES):
+		var e := enemies[i] as Node3D
+		if e == null or not is_instance_valid(e) or e.get("is_dead") == true:
+			continue
+		var best: float = INF
+		for p in players:
+			var pn := p as Node3D
+			if pn != null:
+				best = minf(best, e.global_position.distance_squared_to(pn.global_position))
+		var asleep: bool = e.process_mode == Node.PROCESS_MODE_DISABLED
+		if asleep:
+			if best < wake_sq:
+				e.process_mode = Node.PROCESS_MODE_INHERIT
+		elif best > sleep_sq and e.get("is_provoked") != true and not e.is_in_group("bosses"):
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Round 3 hitch fix: the first hit / first drop of a session paid for font-glyph rasterisation (the
+## damage-number Label3D), the ground-item label + aura light and first draw of their materials in the
+## middle of a fight (90-100 ms frame in p1_hitch_probe --combat). Draw one of each, tiny, a few metres
+## in front of the player for a few frames right after the level is up, then free them.
+func _warm_runtime_fx() -> void:
+	await get_tree().create_timer(0.6).timeout
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null or not is_inside_tree():
+		return
+	var root := Node3D.new()
+	root.name = "FxWarmup"
+	add_child(root)
+	var fwd: Vector3 = -player.global_basis.z
+	root.global_position = player.global_position + fwd * 4.0 + Vector3.UP * 1.2
+	root.scale = Vector3.ONE * 0.05
+	var fdn_scene := load("res://scenes/fx/floating_damage_number.tscn") as PackedScene
+	if fdn_scene != null:
+		var fdn := fdn_scene.instantiate()
+		root.add_child(fdn)
+		if fdn.has_method("setup"):
+			fdn.call("setup", 1234567890, true, "fire")
+	var item_ids: Array = ItemDatabase._items.keys() if ItemDatabase != null else []
+	if not item_ids.is_empty():
+		var gi := (load("res://scenes/loot/ground_item.tscn") as PackedScene).instantiate() as GroundItem
+		gi.setup(String(item_ids[0]), 1)
+		root.add_child(gi)
+	for _i in range(4):
+		await get_tree().process_frame
+	root.queue_free()
+
+
+## The bandit landmark as a camp POI (VillageBuilder dresses it, the POI table fills it).
+func _landmark_pois() -> Array:
+	var out: Array = []
+	if _p1.get("bandits") != null:
+		var def: Dictionary = POISystem.POI_CATALOG["camp"]
+		var camp := POISystem.POI.new("camp", def["size"] as Vector2, Vector3(_p1["bandits"].x, 0.0, _p1["bandits"].y))
+		camp.enemy_count = def["enemy_count"]
+		out.append(camp)
+	return out
 
 
 ## Limpia los nodos generados (todo lo que no estaba en el .tscn) y regenera con
@@ -658,6 +777,7 @@ func regenerate(new_seed: int = -1) -> void:
 	_crystal_rose_transforms.clear()
 	# Reset tree positions (refilled during _generate_vegetation for understory fungi).
 	_tree_positions.clear()
+	_far_trees.clear()
 	# Reset cave material cache — new generation allocates fresh materials.
 	_cave_mat_cache.clear()
 	_timber_mat_cache.clear()
@@ -665,6 +785,7 @@ func regenerate(new_seed: int = -1) -> void:
 	# The graded profile MUST clear with them, or a regenerate carves the new
 	# channels down to the old world's bed elevations.
 	_stream_polylines.clear()
+	_sd_ready = false
 	_stream_bed_profile.clear()
 	# queue_free es diferido: esperar un frame para que el árbol quede limpio
 	# antes de re-poblar (evita nombres duplicados y dobles colisiones).
@@ -708,26 +829,116 @@ func _is_inside_border(pos: Variant) -> bool:
 
 # ── Terrain (heightmap con relieve) ──────────────────────────────────────────
 
+## Golem, bear and bandits (p1_generacion.md §2): each needs its biome, all keep MIN_POI_GAP from
+## the others, and the trio is re-rolled until the layout is balanced (POISystem.balanced) with 2+
+## landmarks off the entrance -> king axis. Same rules as the oracle (tools/p1_plano/p1_semillas.py).
+## Runs once the rivers exist (bandits need water) and the forest noise is built.
+const GOLEM_CLEAR: float = 30.0
+const BEAR_FROM_ENTRY: float = 200.0
+const BANDIT_RIVER: float = 40.0
+func _place_biome_landmarks() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 9173
+	var base: Array[Vector2] = [_p1["king"], _p1["entry"], _p1["oasis"]]
+	var placed: Array[Vector2] = []
+	var free := func(p: Vector2) -> bool:
+		for q in placed:
+			if p.distance_to(q) < POISystem.MIN_POI_GAP:
+				return false
+		return true
+	var pick := func(test: Callable) -> Variant:
+		for _t in range(4000):
+			var a: float = rng.randf_range(0.0, TAU)
+			var p: Vector2 = Vector2(cos(a), sin(a)) * _border_radius_base * 0.92 * sqrt(rng.randf())
+			if p.length() < _wall_radius_at(atan2(p.y, p.x)) - 25.0 and free.call(p) and test.call(p):
+				return p
+		return null
+	var near_river := func(p: Vector2, d: float) -> bool:
+		return sqrt(float(_dist_sq_to_streams(p.x, p.y)[0])) < d
+	for _attempt in range(POISystem.BALANCE_TRIES):
+		placed.assign(base)
+		for k in ["bear", "golem", "bandits"]:
+			_p1.erase(k)
+		_p1["bear"] = pick.call(func(p: Vector2) -> bool:
+			return _forest_at(p.x, p.y) and p.distance_to(_p1["entry"]) >= BEAR_FROM_ENTRY)
+		if _p1["bear"] != null:
+			placed.append(_p1["bear"])
+		_p1["golem"] = pick.call(func(p: Vector2) -> bool:
+			if _forest_at(p.x, p.y) or near_river.call(p, 15.0):
+				return false
+			for i in range(16):   # the oracle samples 8; 16 leaves no sliver of forest between samples
+				var t: float = float(i) * PI / 8.0
+				if _forest_at(p.x + GOLEM_CLEAR * cos(t), p.y + GOLEM_CLEAR * sin(t)):
+					return false
+			return true)
+		if _p1["golem"] != null:
+			placed.append(_p1["golem"])
+		_p1["bandits"] = pick.call(func(p: Vector2) -> bool:
+			return near_river.call(p, BANDIT_RIVER) and not near_river.call(p, 12.0) and not _forest_at(p.x, p.y))
+		if _p1["bandits"] != null:
+			placed.append(_p1["bandits"])
+		if POISystem.balanced(_p1) and POISystem.off_axis_count(_p1) >= 2:
+			break
+
+
+## The p1_generacion.md §2-3 acceptance rules for THIS layout (true = passes). Used by the
+## layout test and by the seed-sweep dump; rivers pass when every one reached the oasis.
+func p1_rule_report() -> Dictionary:
+	var r: Dictionary = POISystem.check(_p1)
+	var ok: bool = not (_p1.get("rivers_ok", []) as Array).is_empty()
+	for v in _p1.get("rivers_ok", []):
+		ok = ok and v
+	r["ríos llegan al oasis"] = ok
+	return r
+
+
+## Wall radius at an angle in radians (the callable POISystem.landmarks() wants).
+func _wall_radius_at(a: float) -> float:
+	return _get_border_radius_at_angle(fposmod(rad_to_deg(a), 360.0))
+
+
+## Smooth value noise with ~`feature_m` metre features (output -1..1).
+func _make_value_noise(p_seed: int, feature_m: float) -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.seed = p_seed
+	n.noise_type = FastNoiseLite.TYPE_VALUE_CUBIC
+	n.frequency = 1.0 / feature_m
+	return n
+
+
+## Forest patches (p1_generacion.md §3.5): noise above FOREST_T, never on the entrance or the
+## oasis, never past the wall. THE one definition: tree scatter, the bear's habitat check and
+## the golem's clearing check all read it, so "bear in a forest" is true in the render too.
+## 0.545 = the top ~22% of the (narrow) noise distribution, measured over 80k samples: patches
+## covering a fifth of the floor, as in the approved oracle sheet.
+const FOREST_T: float = 0.545
+const FOREST_NO_ENTRANCE_R: float = 40.0
+const FOREST_NO_OASIS_R: float = 45.0
+func _forest_at(x: float, z: float) -> bool:
+	if not _is_inside_border(Vector3(x, 0.0, z)):
+		return false
+	var p := Vector2(x, z)
+	if p.distance_to(_p1["entry"]) < FOREST_NO_ENTRANCE_R or p.distance_to(_p1["oasis"]) < FOREST_NO_OASIS_R:
+		return false
+	var v: float = 0.0
+	var amp: float = 1.0
+	var amp_sum: float = 0.0
+	for n in _forest_noises:
+		v += amp * (n.get_noise_2d(x, z) + 1.0) * 0.5
+		amp_sum += amp
+		amp *= 0.5
+	return v / amp_sum > FOREST_T
+
+
 func _setup_terrain_noise() -> void:
-	_terrain_noise = FastNoiseLite.new()
-	_terrain_noise.seed = world_seed
-	_terrain_noise.noise_type = FastNoiseLite.TYPE_PERLIN
-	# Frecuencia inversa a la escala, pero SOLO al achicar (divisor topeado en 1.0).
-	#
-	# Al achicar sigue igual: en una celda chica subimos la frecuencia para que el
-	# relieve conserve detalle (si no, 80 m de mapa quedan casi planos).
-	#
-	# Al AGRANDAR ya no. Dividir por _scale>1 estira las mismas lomas en vez de
-	# agregar lomas nuevas: el mapa crece, el relieve se estira igual, y la relación
-	# altura/ancho EMPEORA — o sea que agrandar el mapa lo dejaba más plano de lo que
-	# estaba y más fácil de leer de un vistazo, exactamente lo contrario de lo que se
-	# buscaba (Joan, 2026-08-07: "veo lo que hay al otro lado del mapa altiro").
-	# Con el tope, los metros nuevos traen colinas nuevas: más lugares donde perder
-	# de vista lo que sigue.
-	_terrain_noise.frequency = TERRAIN_NOISE_FREQ / clampf(_scale, 0.0001, 1.0)
-	_terrain_noise.fractal_octaves = TERRAIN_NOISE_OCTAVES
-	_terrain_noise.fractal_lacunarity = 2.0
-	_terrain_noise.fractal_gain = 0.5
+	# Rolling relief (octaves 160 / 70 / 30 m) and forest patches (90 / 40 m), sampled in raw
+	# world metres so the look does not depend on _scale. See _compute_height_at / _forest_at.
+	_relief_noises.clear()
+	for k in range(3):
+		_relief_noises.append(_make_value_noise(world_seed * 7 + k, [160.0, 70.0, 30.0][k]))
+	_forest_noises.clear()
+	for k in range(2):
+		_forest_noises.append(_make_value_noise(world_seed * 13 + k, [90.0, 40.0][k]))
 
 	# Dedicated color noise — frequency=1.0 (neutral base); actual spatial frequencies
 	# are applied at the call site via coordinate scaling (*0.025 = ~40m patches,
@@ -751,17 +962,6 @@ func _setup_terrain_noise() -> void:
 	_outcrop_noise.fractal_lacunarity = 2.0
 	_outcrop_noise.fractal_gain = 0.5
 
-	# Round-A #3: Swell noise — very low frequency for broad undulations.
-	# 0.0015 = one full wave period ≈ 667m; at 600m we see roughly one roll across
-	# the map so the terrain feels hilly instead of a flat disc.
-	_swell_noise = FastNoiseLite.new()
-	_swell_noise.seed = world_seed + 53
-	_swell_noise.noise_type = FastNoiseLite.TYPE_PERLIN
-	_swell_noise.frequency = 0.0015
-	_swell_noise.fractal_octaves = 1
-	_swell_noise.fractal_lacunarity = 2.0
-	_swell_noise.fractal_gain = 0.5
-
 	# Round-B: Stream jitter noise — gentle lateral perturbation of stream centrelines.
 	# Low frequency (0.008) = ~125m wave, so curves look organic but not jagged.
 	# seed=world_seed+71 is independent of all terrain/color/outcrop/swell noises.
@@ -784,90 +984,81 @@ func _setup_terrain_noise() -> void:
 	_stream_depth_noise.noise_type = FastNoiseLite.TYPE_PERLIN
 	_stream_depth_noise.frequency = 0.016
 
-	# Task 1 (2026-07-20): ridge detail noise — big broken-rock masses (~80m
-	# features) layered onto the border-ring rise, on top of the existing
-	# 20m-scale _outcrop_noise texture. Two different feature sizes read as real
-	# rock, not a single procedural frequency repeating at one scale.
-	_ridge_detail_noise = FastNoiseLite.new()
-	_ridge_detail_noise.seed = world_seed + 89
-	_ridge_detail_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_ridge_detail_noise.frequency = 0.012
-	_ridge_detail_noise.fractal_octaves = 2
-	_ridge_detail_noise.fractal_lacunarity = 2.0
-	_ridge_detail_noise.fractal_gain = 0.5
-	_ridge_phase_a = float(hash(world_seed ^ 0x5EED1) % 6283) / 1000.0
-	_ridge_phase_b = float(hash(world_seed ^ 0x5EED2) % 6283) / 1000.0
-	_ridge_phase_c = float(hash(world_seed ^ 0x5EED3) % 6283) / 1000.0
+	# The king's building stands on a level plateau at the natural height of its spot.
+	_king_plateau_valid = false
+	_king_floor_y = _compute_height_at(_p1["king"].x, _p1["king"].y)
+	_king_plateau_valid = true
 
 	# Build stream polylines ONCE here, so _compute_height_at can use them without
 	# any _rng calls. polylines reference only _stream_jitter_noise + world_seed hashes.
 	_build_stream_polylines()
+	_place_biome_landmarks()
 	# Then grade their beds. Order matters: the router walks the un-carved
 	# ground, and the grader samples it too — the carve only switches on once
 	# _stream_bed_profile is populated.
 	_build_stream_bed_profiles()
 
 
-## Round-B rework (2026-08-31): Build STREAM_COUNT stream polylines by WALKING
-## DOWNHILL on the pre-carve terrain. The old version drew a straight XZ line
-## + lateral jitter and the carve subtracted depth wherever it passed — so a
-## channel would climb straight OVER a swell hill, which Joan flagged as
-## broken physics ("el agua se iría hacia los lados o rodearía esa colina
-## buscando la caída por gravedad"). Water obeys gravity: each step probes a
-## fan of directions and follows the lowest terrain, with momentum so it
-## still reads as one river and a mild inward bias so it always progresses
-## toward the low center instead of orbiting a local basin.
-## NO _rng calls — deterministic from world_seed hashes; _stream_polylines is
-## EMPTY while this runs, so _compute_height_at has no stream carve term yet.
+## P1 rivers (p1_generacion.md §3.4): 2-4 springs at waterfalls on the wall, each one walking
+## DOWNHILL on the pre-carve terrain to the oasis (steepest descent, as water does). A river caught
+## in a hollow fills it and spills over the lowest rim: modelled as a pull toward the oasis that
+## GROWS while the river makes no progress (the oracle's "fill and spill", p1_semillas.py).
+## Springs keep >= 30 deg from the king and the entrance and >= 40 deg from each other.
+## NO _rng — own generator seeded from world_seed; _stream_polylines is EMPTY while this runs, so
+## _compute_height_at has no stream carve term yet.
 func _build_stream_polylines() -> void:
 	_stream_polylines.clear()
-	var r_outer: float = 185.0 * _scale   # start ring radius (high terrain)
-	var r_inner: float = 70.0 * _scale    # end ring radius (low center region)
+	_sd_ready = false
+	var oasis: Vector2 = _p1["oasis"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 4243
+	var n_rivers: int = rng.randi_range(2, 4)
+	var springs: Array[float] = []
+	var rivers_ok: Array = []
+	for _try in range(200):
+		if springs.size() >= n_rivers:
+			break
+		var a: float = rng.randf_range(0.0, TAU)
+		if absf(angle_difference(a, _p1["ak"])) < deg_to_rad(30.0) or absf(angle_difference(a, _p1["ae"])) < deg_to_rad(30.0):
+			continue
+		var too_close: bool = false
+		for b in springs:
+			too_close = too_close or absf(angle_difference(a, b)) < deg_to_rad(40.0)
+		if too_close:
+			continue
+		springs.append(a)
 
-	const STEP: float = 5.0               # metres walked per probe step
-	const PROBES: int = 9                 # directions tested per step (fan ±72°)
-	const FAN_HALF_ANGLE: float = 1.2566  # 72° in radians
-	const CENTER_BIAS: float = 0.012      # m of score per m of radius — inward pull
-
-	for si in range(STREAM_COUNT):
-		# Deterministic base angle for this stream — spread evenly + hash offset.
-		# hash() returns a non-negative int; int % int = int → cast to float after.
-		var hash_offset: float = float(hash(world_seed ^ (si * 2654435761)) % 1000) / 1000.0
-		var base_angle: float = (float(si) / float(STREAM_COUNT)) * TAU + hash_offset * 0.8
-
-		var p := Vector2(cos(base_angle) * r_outer, sin(base_angle) * r_outer)
-		var dir: Vector2 = (-p).normalized()   # initial heading: toward the low center
-
+	const STEP: float = 3.0
+	const KEEP_EVERY: int = 5   # 15 m control spacing: _dist_sq_to_streams runs per terrain vertex
+	for a in springs:
+		var p: Vector2 = Vector2(cos(a), sin(a)) * (_wall_radius_at(a) - 6.0)
 		var walked: Array[Vector2] = [p]
-		var max_steps: int = int((r_outer - r_inner) / STEP * 3.0)
-		for _s in range(max_steps):
-			if p.length() <= r_inner:
+		var stall: float = 0.0
+		var last: float = p.distance_to(oasis)
+		for k in range(900):
+			var dist: float = p.distance_to(oasis)
+			if dist < 12.0:
 				break
-			var best_dir := dir
-			var best_score: float = INF
-			for pi in range(PROBES):
-				var ang: float = (float(pi) / float(PROBES - 1) - 0.5) * 2.0 * FAN_HALF_ANGLE
-				var cand_dir: Vector2 = dir.rotated(ang)
-				var cand: Vector2 = p + cand_dir * STEP
-				# Lowest terrain wins; the radius term keeps the walk moving
-				# inward when the local relief is flat or slightly adverse.
-				var score: float = _compute_height_at(cand.x, cand.y) + cand.length() * CENTER_BIAS
-				if score < best_score:
-					best_score = score
-					best_dir = cand_dir
-			dir = dir.lerp(best_dir, 0.65).normalized()
-			p += dir * STEP
+			if k % 20 == 19:
+				stall = stall + 0.15 if last - dist < 15.0 else maxf(0.0, stall - 0.1)
+				last = dist
+			var e: float = 3.0
+			var grad := Vector2(
+				_compute_height_at(p.x + e, p.y) - _compute_height_at(p.x - e, p.y),
+				_compute_height_at(p.x, p.y + e) - _compute_height_at(p.x, p.y - e)) / (2.0 * e)
+			var v: Vector2 = -grad + (0.035 + stall) * (oasis - p) / maxf(dist, 0.001)
+			p += v.normalized() * STEP
 			walked.append(p)
-
-		# Keep every 3rd walked point as a control point — _dist_sq_to_streams
-		# runs per terrain vertex, so the polyline must stay short. ~5 m steps
-		# × 3 = 15 m control spacing, same order as the old hand-placed points.
+		rivers_ok.append(p.distance_to(oasis) < 20.0)
+		walked.append(oasis)
 		var polyline: Array[Vector2] = []
-		for i in range(0, walked.size(), 3):
+		for i in range(0, walked.size(), KEEP_EVERY):
 			polyline.append(walked[i])
-		if polyline[polyline.size() - 1] != walked[walked.size() - 1]:
-			polyline.append(walked[walked.size() - 1])
+		if polyline[polyline.size() - 1] != oasis:
+			polyline.append(oasis)
 		_stream_polylines.append(polyline)
+		_sd_ready = false
+	_p1["rivers_ok"] = rivers_ok
 
 
 ## Grade the bed of every stream — the hydrology step (2026-08-31).
@@ -982,12 +1173,217 @@ func _stream_water_y_at(x: float, z: float) -> float:
 	return float(q[2]) + STREAM_WATER_FILL
 
 
+## Oasis water level: the un-carved basin floor sits at P1_BASE_Y - P1_OASIS_DIP, the sheet rides
+## 1 m above it (same number _build_pond() uses for the sheet).
+var _riverbed_mat: ShaderMaterial = null
+
+## One shared river-bed / beach material (p1_riverbed.gdshader, procedural pebbles + stones).
+func _make_riverbed_material() -> ShaderMaterial:
+	if _riverbed_mat != null:
+		return _riverbed_mat
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/levels/p1_riverbed.gdshader") as Shader
+	m.set_shader_parameter("gravel_alb", load("res://assets/art/piso1_pradera/props/water/river_gravel_fine_wet_albedo.png"))
+	m.set_shader_parameter("stone_alb", load("res://assets/art/piso1_pradera/props/water/river_limestone_wet_albedo.png"))
+	_riverbed_mat = m
+	return m
+
+
+func _oasis_water_y() -> float:
+	return P1_BASE_Y - P1_OASIS_DIP + P1_OASIS_WATER_LIFT
+
+
+## Metres of water above the ground at a world point, 0.0 when dry. Public contract used by the
+## player (swimming) and ground mobs (they refuse deep water): this node is in group "p1_water".
+## Streams: the point is inside the channel (half-width) and the ground there is below the graded
+## water level. Oasis: the ground is below the sheet within the basin.
+func water_depth_at(world_pos: Vector3) -> float:
+	if lab_poi_focus != "" or _terrain_heights.is_empty():
+		return 0.0
+	# Memoised on a 0.5 m grid: the exact query costs ~70 us (stream polyline scan + noise) and every
+	# moving ground mob probes it each physics tick, which ate the whole frame with ~170 mobs.
+	var key: int = (int(floor(world_pos.x * 2.0)) + 100000) * 200003 + (int(floor(world_pos.z * 2.0)) + 100000)
+	var hit: Variant = _water_depth_cache.get(key)
+	if hit != null:
+		return hit
+	var d: float = _water_depth_exact(Vector3((floor(world_pos.x * 2.0) + 0.5) * 0.5, world_pos.y, (floor(world_pos.z * 2.0) + 0.5) * 0.5))
+	_water_depth_cache[key] = d
+	return d
+
+
+var _water_depth_cache: Dictionary = {}
+
+
+func _water_depth_exact(world_pos: Vector3) -> float:
+	var x: float = world_pos.x
+	var z: float = world_pos.z
+	var ground: float = get_terrain_height(x, z)
+	var depth: float = 0.0
+	if _p1.get("oasis") != null:
+		var o: Vector2 = _p1["oasis"]
+		if Vector2(x - o.x, z - o.y).length() < OASIS_WATER_SEARCH_R:
+			depth = maxf(depth, _oasis_water_y() - ground)
+	if not _stream_bed_profile.is_empty():
+		var q: Array = _dist_sq_to_streams(x, z)
+		if int(q[1]) >= 0 and sqrt(float(q[0])) <= _stream_hw_at(x, z):
+			depth = maxf(depth, float(q[2]) + STREAM_WATER_FILL - ground)
+	return maxf(depth, 0.0)
+
+
+const OASIS_WATER_SEARCH_R: float = 45.0
+
+
+## Ground inside the oasis basin (below the sheet + a small wet margin), within the search radius.
+func _in_oasis_basin(x: float, z: float) -> bool:
+	if _p1.get("oasis") == null or lab_poi_focus != "" or _terrain_heights.is_empty():
+		return false
+	var o: Vector2 = _p1["oasis"]
+	return Vector2(x - o.x, z - o.y).length() < OASIS_WATER_SEARCH_R \
+		and get_terrain_height(x, z) < _oasis_water_y() + 0.2
+
+## Keep scatter out of the water: stream channels (half-width + margin) and the oasis basin (ground
+## below the sheet + a wet-bank margin). Vegetation that LIVES at the water (reeds, bank dressing)
+## does not call this - it asks for the band outside the channel on purpose.
+func _in_water_zone(x: float, z: float, margin: float = 1.0) -> bool:
+	if lab_poi_focus != "":
+		return false
+	if not _stream_bed_profile.is_empty():
+		var q: Array = _dist_sq_to_streams(x, z)
+		var hw: float = _stream_hw_at(x, z) + margin
+		if int(q[1]) >= 0 and float(q[0]) < hw * hw:
+			return true
+	if _p1.get("oasis") != null and not _terrain_heights.is_empty():
+		var o: Vector2 = _p1["oasis"]
+		if Vector2(x - o.x, z - o.y).length() < OASIS_WATER_SEARCH_R \
+				and get_terrain_height(x, z) < _oasis_water_y() + 0.35 + margin * 0.25:
+			return true
+	return false
+
+
 ## Round-B: Returns the squared distance from world-xz point (px, pz) to the nearest
 ## stream segment across all polylines, the stream index, and the GRADED BED
 ## elevation at that closest point (interpolated along the segment; -INF while
 ## the profile has not been built yet).
 ## Returns [dist_sq, stream_index, bed_y].  Pure math, no _rng.
 func _dist_sq_to_streams(px: float, pz: float) -> Array:
+	if _stream_polylines.is_empty():
+		return [1e18, -1, -INF]
+	if not _sd_ready:
+		_sd_build()
+	var gx: int = int(floor((px - _sd_x0) / _sd_cell))
+	var gz: int = int(floor((pz - _sd_z0) / _sd_cell))
+	if gx < 0 or gz < 0 or gx >= _sd_nx or gz >= _sd_nz:
+		return _dist_sq_to_streams_brute(px, pz)
+	var best_dist_sq: float = 1e18
+	var best_seg: int = -1
+	var best_t: float = 0.0
+	var segs: PackedFloat32Array = _sd_segs
+	for k in (_sd_cands[gx * _sd_nz + gz] as PackedInt32Array):
+		var o: int = k * 4
+		var ax: float = segs[o]
+		var az: float = segs[o + 1]
+		var abx: float = segs[o + 2] - ax
+		var abz: float = segs[o + 3] - az
+		var len2: float = abx * abx + abz * abz
+		var dpx: float = px - ax
+		var dpz: float = pz - az
+		var t_seg: float = 0.0
+		if len2 > 0.0001:
+			t_seg = clampf((dpx * abx + dpz * abz) / len2, 0.0, 1.0)
+		var dx: float = px - (ax + t_seg * abx)
+		var dz: float = pz - (az + t_seg * abz)
+		var d2: float = dx * dx + dz * dz
+		if d2 < best_dist_sq:
+			best_dist_sq = d2
+			best_seg = k
+			best_t = t_seg
+	if best_seg < 0:
+		return _dist_sq_to_streams_brute(px, pz)
+	var best_bed: float = -INF
+	if not _stream_bed_profile.is_empty():
+		var prof: PackedFloat32Array = _stream_bed_profile[_sd_seg_si[best_seg]]
+		var pi: int = _sd_seg_pi[best_seg]
+		best_bed = lerpf(prof[pi], prof[pi + 1], best_t)
+	return [best_dist_sq, _sd_seg_si[best_seg], best_bed]
+
+
+## Spatial index for _dist_sq_to_streams (exact, not approximate). Every grid cell keeps only the
+## segments that can still be its nearest one: any point in the cell is within U of the nearest
+## segment (U = centre distance + half diagonal), so a segment whose bounding box is further than U
+## from the whole cell can never win. The brute scan walked ~every segment per query and
+## get_terrain_height() calls it for every sample, which made terrain + grass ~34 s of the load.
+var _sd_ready: bool = false
+var _sd_cell: float = 20.0
+var _sd_x0: float = 0.0
+var _sd_z0: float = 0.0
+var _sd_nx: int = 0
+var _sd_nz: int = 0
+var _sd_segs: PackedFloat32Array = PackedFloat32Array()
+var _sd_seg_si: PackedInt32Array = PackedInt32Array()
+var _sd_seg_pi: PackedInt32Array = PackedInt32Array()
+var _sd_cands: Array = []
+
+
+func _sd_build() -> void:
+	_sd_segs = PackedFloat32Array()
+	_sd_seg_si = PackedInt32Array()
+	_sd_seg_pi = PackedInt32Array()
+	for si in range(_stream_polylines.size()):
+		var poly: Array = _stream_polylines[si]
+		for pi in range(poly.size() - 1):
+			var a: Vector2 = poly[pi] as Vector2
+			var b: Vector2 = poly[pi + 1] as Vector2
+			_sd_segs.append_array(PackedFloat32Array([a.x, a.y, b.x, b.y]))
+			_sd_seg_si.append(si)
+			_sd_seg_pi.append(pi)
+	var nseg: int = _sd_seg_si.size()
+	var hx: float = proc_bounds.x * 0.5 + 40.0
+	var hz: float = proc_bounds.y * 0.5 + 40.0
+	_sd_x0 = -hx
+	_sd_z0 = -hz
+	_sd_nx = int(ceil(2.0 * hx / _sd_cell))
+	_sd_nz = int(ceil(2.0 * hz / _sd_cell))
+	_sd_cands = []
+	_sd_cands.resize(_sd_nx * _sd_nz)
+	var half_diag: float = _sd_cell * 0.7072
+	for gx in range(_sd_nx):
+		var rx0: float = _sd_x0 + float(gx) * _sd_cell
+		for gz in range(_sd_nz):
+			var rz0: float = _sd_z0 + float(gz) * _sd_cell
+			var cxm: float = rx0 + _sd_cell * 0.5
+			var czm: float = rz0 + _sd_cell * 0.5
+			var best: float = 1e18
+			for k in range(nseg):
+				var o: int = k * 4
+				var ax: float = _sd_segs[o]
+				var az: float = _sd_segs[o + 1]
+				var abx: float = _sd_segs[o + 2] - ax
+				var abz: float = _sd_segs[o + 3] - az
+				var len2: float = abx * abx + abz * abz
+				var t: float = 0.0
+				if len2 > 0.0001:
+					t = clampf(((cxm - ax) * abx + (czm - az) * abz) / len2, 0.0, 1.0)
+				var ddx: float = cxm - (ax + t * abx)
+				var ddz: float = czm - (az + t * abz)
+				best = minf(best, ddx * ddx + ddz * ddz)
+			var u: float = sqrt(best) + half_diag
+			var u2: float = u * u
+			var list := PackedInt32Array()
+			for k in range(nseg):
+				var o2: int = k * 4
+				var sminx: float = minf(_sd_segs[o2], _sd_segs[o2 + 2])
+				var smaxx: float = maxf(_sd_segs[o2], _sd_segs[o2 + 2])
+				var sminz: float = minf(_sd_segs[o2 + 1], _sd_segs[o2 + 3])
+				var smaxz: float = maxf(_sd_segs[o2 + 1], _sd_segs[o2 + 3])
+				var gapx: float = maxf(0.0, maxf(sminx - (rx0 + _sd_cell), rx0 - smaxx))
+				var gapz: float = maxf(0.0, maxf(sminz - (rz0 + _sd_cell), rz0 - smaxz))
+				if gapx * gapx + gapz * gapz <= u2:
+					list.append(k)
+			_sd_cands[gx * _sd_nz + gz] = list
+	_sd_ready = true
+
+
+func _dist_sq_to_streams_brute(px: float, pz: float) -> Array:
 	var best_dist_sq: float = 1e18
 	var best_si: int = -1
 	var best_bed: float = -INF
@@ -1020,184 +1416,61 @@ func _dist_sq_to_streams(px: float, pz: float) -> Array:
 	return [best_dist_sq, best_si, best_bed]
 
 
-## Task 1 (2026-07-20): deterministic azimuthal ruggedness index for the border-ring
-## mountain slope, 0..1. 0 = the gentlest sections (still the old smooth-bowl rise
-## below — the whole ring stays part of the mountain, nothing goes back to flat),
-## 1 = the steepest, most broken rock-face sections. Three incommensurate sine
-## frequencies (same layering idiom as _precalculate_border's noise blend) keep the
-## silhouette from repeating in an obvious pattern; phases are hashed per-seed.
-func _ridge_factor_at_angle(angle_rad: float) -> float:
-	var w: float = (
-		sin(angle_rad * 2.0 + _ridge_phase_a) * 0.45 +
-		sin(angle_rad * 5.0 + _ridge_phase_b) * 0.35 +
-		sin(angle_rad * 9.0 + _ridge_phase_c) * 0.20
-	)  # roughly -1..1
-	return clampf(remap(clampf(w, -1.0, 1.0), -1.0, 1.0, 0.0, 1.0), 0.0, 1.0)
-
-
 ## Calcula la altura en una coordenada world (x, z).
-## Suma: noise base + broad swell + subida hacia bordes + flattening en el centro
-## + dirt/rock outcrops (outside flat_radius only).
-## SAFETY: flat_radius zone is NEVER touched by the new additive terms.
+## P1 relief (p1_generacion.md §3): rolling swell + ONE general fall toward the oasis (the closed
+## low point) + the oasis basin + dirt/rock outcrops, then the stream carve, the king's plateau
+## and the entrance antechamber. No radial rise, no rim: the wall is a fence, not a mountain.
 func _compute_height_at(x: float, z: float) -> float:
-	# 1. Noise base — colinas suaves
-	var n: float = _terrain_noise.get_noise_2d(x, z)  # -1..1
-	n = (n + 1.0) * 0.5  # 0..1
-	var h: float = n * TERRAIN_MAX_HEIGHT
-
-	# 2. Distancia al centro (normalizada 0..1)
-	var dist_center: float = sqrt(x * x + z * z)
-	var max_r: float = _border_radius_base
-	var t: float = clampf(dist_center / max_r, 0.0, 1.0)
-
-	# 3. Flatten en el centro (radio 50m) para que la entrada sea plana
-	var flat_radius: float = FLAT_RADIUS_BASE * _scale
 	if lab_poi_focus != "":
-		# lab mode: el POI enfocado se recentra al origen a su tamaño REAL (puede medir
-		# 40-80m, más que la celda chica de proc_lab). El bowl/outcrop está pensado para
-		# un mapa de 600m — con una celda chica el POI real cruza del flat al bowl y
-		# termina medio bajo terreno que sube. La celda entera se trata como "adentro del
-		# flat_radius": terreno neutro y parejo para que el foco sea el asset, no el mundo.
-		flat_radius = max_r * 10.0
-	if dist_center < flat_radius:
-		var flat_t: float = dist_center / flat_radius
-		h = lerpf(0.0, h, smoothstep(0.0, 1.0, flat_t))
+		# lab mode: the focused POI is recentred at the origin at its real size; neutral flat ground.
+		return _entrance_shape(x, z, 0.0)
+	var oasis: Vector2 = _p1["oasis"]
+	var d: float = Vector2(x - oasis.x, z - oasis.y).length()
 
-	# Round-A #3: Broad swell — low-frequency undulation summed AFTER the flatten guard.
-	# Applied at ALL dist_center values but ATTENUATED to zero inside flat_radius via
-	# the same smoothstep as the base noise above, so the spawn bowl stays flat.
-	# Amplitude 3.5m → gentle rolling hills visible from the distance but no cliffs.
-	# _swell_noise is sampled in raw world coords (scale-independent).
-	if _swell_noise != null:
-		var sw: float = _swell_noise.get_noise_2d(x, z)  # -1..1
-		sw = (sw + 1.0) * 0.5  # 0..1
-		var swell_h: float = sw * TERRAIN_SWELL_MAX_HEIGHT
-		# Attenuate to zero inside flat_radius (same envelope as the base flatten).
-		var swell_blend: float = 1.0
-		if dist_center < flat_radius:
-			swell_blend = smoothstep(0.0, 1.0, dist_center / flat_radius)
-		h += swell_h * swell_blend
+	# Rolling relief: 3 octaves, amplitude halving, fading out inside the oasis (a still pond).
+	var swell: float = 0.0
+	var amp: float = 1.0
+	var amp_sum: float = 0.0
+	for n in _relief_noises:
+		swell += amp * n.get_noise_2d(x, z)
+		amp_sum += amp
+		amp *= 0.5
+	swell = swell / amp_sum * P1_SWELL_AMP * smoothstep(P1_OASIS_CALM_R.x, P1_OASIS_CALM_R.y, d)
 
-	# 4. Round-C: Continuous radial bowl — terrain rises SMOOTHLY from the edge of the
-	# spawn bowl out to the border.  Replaces the old t>0.7 cliff that left the mid band
-	# flat and made streams look like they weren't flowing.
-	#
-	# Design:
-	#   • bowl_t  = normalised dist in [flat_radius, border_radius] → [0, 1]
-	#   • smoothstep(bowl_t) gives a gentle S-curve; max slope = 1.5 * BOWL_RISE / span
-	#                          = 1.5 * 12 / 200 ≈ 0.09 m/m → over 6.25m grid step = 0.56m
-	#                          (≈ 5° incline — well within CharacterBody3D climbable limit)
-	#   • Inside flat_radius the blend is ZERO (spawn bowl stays completely flat).
-	#   • An optional steeper lip in the last 15% of the ring adds a subtle visual wall
-	#     without creating an impassable cliff (max extra = BOWL_LIP_RISE = 4m, same
-	#     smooth curve — worst case slope still ~12° at the literal border edge).
-	#
-	# Total rise at border: BOWL_RISE(12) + BOWL_LIP_RISE(4) = 16m over 250m radius
-	# which is a clearly-readable "edge is high / center is low" bowl for cavern P1.
-	# Both constants are metres tuned for the full 600m map (proc_bounds default).
-	# flat_radius/max_r already scale with _scale (proc_bounds shrinks them), so the
-	# vertical rise MUST scale too — otherwise a small proc_lab cell keeps the full
-	# 16m rise crushed into a much shorter radius, reading as a steep crater instead
-	# of the intended gentle slope.
-	#
-	# Task 1 (2026-07-20 — Joan's Resolutions note, see _prairie_environment_rework.md):
-	# NOT a separate landmark mound — the border ring ITSELF gets reshaped into an
-	# irregular, non-climbable MOUNTAIN SLOPE across its whole circumference. The old
-	# baseline rise below stays (every angle keeps at least this much — the ring never
-	# goes back to a bare wall), and a NEW azimuthal "mountain extra" term + a
-	# high-frequency jag noise are layered on top, both driven by _ridge_factor_at_angle
-	# (0=gentle scree, 1=steep broken rock face) so the rim reads as ONE continuous
-	# rugged massif with real variation, not a uniform smooth bowl-wall.
-	# Non-climbability: the actual physical guarantee is BorderWall's CSGBox3D collision
-	# ring (_build_organic_border), independently anchored to this same height function —
-	# see that function's comment. The extra height/jag here is the VISUAL read of a
-	# mountain leading up to that wall, not itself required to exceed the engine's floor
-	# slope limit.
-	# BOWL_RISE_BASE / BOWL_LIP_RISE_BASE / MOUNTAIN_EXTRA_MAX / MOUNTAIN_JAG_MAX are
-	# now class-level consts (see TERRAIN_COLOR_MAX_HEIGHT section near TERRAIN_MAX_HEIGHT)
-	# so _height_to_color's normalisation can share the exact same source values.
-	var bowl_blend: float = 0.0
-	if dist_center >= flat_radius:
-		var bowl_span: float = max_r - flat_radius
-		if bowl_span > 0.001:
-			var bowl_t: float = clampf((dist_center - flat_radius) / bowl_span, 0.0, 1.0)
-			bowl_blend = smoothstep(0.0, 1.0, bowl_t)
-			h += bowl_blend * BOWL_RISE_BASE * _scale
-			# Steeper lip — only in the outermost 15% of the bowl band
-			if bowl_t > 0.85:
-				var lip_t: float = (bowl_t - 0.85) / 0.15
-				h += smoothstep(0.0, 1.0, lip_t) * BOWL_LIP_RISE_BASE * _scale
+	var h: float = P1_BASE_Y + swell + P1_SLOPE * d - P1_OASIS_DIP * exp(-pow(d / P1_OASIS_DIP_R, 2.0))
 
-			var ridge: float = _ridge_factor_at_angle(atan2(z, x))
-			# Steeper sections front-load the extra rise into a shorter remaining
-			# span (start later) — reads as a genuinely steeper local gradient, not
-			# just a taller version of the same gentle curve. Gradual sections start
-			# earlier and spread the same extra height over more distance.
-			var mountain_start: float = lerpf(0.35, 0.80, ridge)
-			if bowl_t > mountain_start:
-				var mountain_t: float = (bowl_t - mountain_start) / (1.0 - mountain_start)
-				h += smoothstep(0.0, 1.0, mountain_t) * ridge * MOUNTAIN_EXTRA_MAX * _scale
-			# Rock-face jag — breaks the ring into individual broken masses instead
-			# of a smooth azimuthal wave. Fades in with bowl_blend (never touches the
-			# flat spawn bowl) and scales with ridge (steep sections get bigger jags).
-			if _ridge_detail_noise != null:
-				var rd: float = _ridge_detail_noise.get_noise_2d(x, z)  # -1..1
-				rd = (rd + 1.0) * 0.5
-				h += bowl_blend * ridge * rd * MOUNTAIN_JAG_MAX * _scale
-
-	# Round-A #2: Dirt/rock outcrops — ONLY outside the flat_radius spawn bowl.
-	# _outcrop_noise is scale-independent (sampled in world coords, freq=0.05).
-	# Where noise > TERRAIN_OUTCROP_THRESHOLD we add a smooth bump capped at
-	# TERRAIN_OUTCROP_MAX_ADD so the steepest slope stays climbable for CharacterBody3D
-	# (~1.5m over ~6m). Both are class-level consts (see TERRAIN_COLOR_MAX_HEIGHT).
-	if _outcrop_noise != null and dist_center > flat_radius:
-		var on: float = _outcrop_noise.get_noise_2d(x, z)  # -1..1
-		on = (on + 1.0) * 0.5  # 0..1
+	# Dirt/rock outcrops (scale-independent noise, freq 0.05 ≈ 20 m features).
+	if _outcrop_noise != null and d > P1_OUTCROP_MIN_OASIS_DIST:
+		var on: float = (_outcrop_noise.get_noise_2d(x, z) + 1.0) * 0.5  # 0..1
 		if on > TERRAIN_OUTCROP_THRESHOLD:
-			# Smooth ramp from threshold to 1.0 → clean bump edges, no hard ledges.
 			var ramp: float = (on - TERRAIN_OUTCROP_THRESHOLD) / (1.0 - TERRAIN_OUTCROP_THRESHOLD)
-			ramp = smoothstep(0.0, 1.0, ramp)
-			h += ramp * TERRAIN_OUTCROP_MAX_ADD
+			h += smoothstep(0.0, 1.0, ramp) * TERRAIN_OUTCROP_MAX_ADD
 
-	# Round-B: Stream channel carve.
-	# Subtracts a smoothstep trough wherever (x,z) falls within STREAM_HALF_WIDTH of
-	# any stream polyline segment. SPAWN BOWL SACRED: carve is NEVER applied inside
-	# flat_radius + STREAM_HALF_WIDTH (a channel can't eat into the landing pad).
-	# No _rng — _stream_polylines was built deterministically in _build_stream_polylines().
-	var spawn_safe_radius: float = flat_radius + STREAM_HALF_WIDTH
-	# Gated on the PROFILE, not the polylines: _build_stream_bed_profiles()
-	# samples this function to read the un-carved ground.
-	if not _stream_bed_profile.is_empty() and dist_center > spawn_safe_radius:
+	# Stream channel carve: cut DOWN TO THE GRADED BED (never a fixed offset from the local ground,
+	# which is what stops the water rippling with the hillside). Gated on the PROFILE, not the
+	# polylines: _build_stream_bed_profiles() samples this function to read the un-carved ground.
+	if not _stream_bed_profile.is_empty():
 		var stream_result: Array = _dist_sq_to_streams(x, z)
 		var sd2: float = stream_result[0]
 		var hw_l: float = _stream_hw_at(x, z)
 		if sd2 < hw_l * hw_l:
-			# t = 0 at centreline, 1 at the rim; the concave U profile puts
-			# the low line in the middle so the channel actually holds water.
-			# The floor is cut DOWN TO THE GRADED BED (minus pool scour),
-			# never by a fixed offset from the local ground: that is what
-			# stops the channel floor — and the water on it — from rippling
-			# with the hillside and surfacing as disconnected puddles.
 			var t_ch: float = sqrt(sd2) / hw_l   # 0..1
 			var profile: float = _stream_cross_profile(t_ch)
 			var floor_y: float = float(stream_result[2]) - _stream_scour_at(x, z)
 			h = minf(h, lerpf(h, floor_y, profile))
 
-	# Safety clamp: Task 1's mountain-slope extras (rise + lip + jag, all layered on
-	# the border ring) can theoretically stack near CEILING_HEIGHT at rare
-	# constructive-noise peaks. CEILING_HEIGHT is a flat plane, not terrain-aware, so
-	# an unclamped peak could poke through the roof geometry. Clamp only outside
-	# flat_radius (the spawn bowl never approaches this regardless).
-	if dist_center >= flat_radius:
-		h = minf(h, CEILING_HEIGHT - 10.0)
+	# Safety clamp: never poke through the roof plane (CEILING_HEIGHT is not terrain-aware).
+	h = minf(h, CEILING_HEIGHT - 10.0)
 
-	# Antesala de entrada: va DESPUÉS del clamp de arriba, que es un techo y no un
-	# piso — excavar nunca puede empujar nada contra el techo de la cueva. Y va al
-	# final a propósito: cualquier término aditivo posterior volvería a rellenar la
-	# trinchera que la sala necesita.
-	h = _entrance_shape(x, z, h)
+	# King's plateau: the building needs level ground (80 m arena on a 4-5 deg slope would float
+	# one side and bury the other). Blends back to the natural relief over 44..84 m.
+	if _king_plateau_valid:
+		var kd: float = Vector2(x - _p1["king"].x, z - _p1["king"].y).length()
+		h = lerpf(_king_floor_y, h, smoothstep(44.0, 84.0, kd))
 
-	return h
+	# Antesala de entrada: va DESPUÉS del clamp y de la meseta — excavar nunca empuja nada contra
+	# el techo, y cualquier término aditivo posterior volvería a rellenar la trinchera.
+	return _entrance_shape(x, z, h)
 
 
 ## Is this cell inside the stream refinement band? Centre-distance test with a
@@ -1268,14 +1541,18 @@ func _emit_refined_cell(st: SurfaceTool, ix: int, iz: int, x0: float, z0: float,
 			var k10: Color = _height_to_color_at(q10, sx1, sz0)
 			var k01: Color = _height_to_color_at(q01, sx0, sz1)
 			var k11: Color = _height_to_color_at(q11, sx1, sz1)
+			var j00: Vector2 = _zone_uv2(sx0, sz0)
+			var j10: Vector2 = _zone_uv2(sx1, sz0)
+			var j01: Vector2 = _zone_uv2(sx0, sz1)
+			var j11: Vector2 = _zone_uv2(sx1, sz1)
 			# Same v00-v11 diagonal as the coarse path, so
 			# get_render_surface_height's triangle rule still describes it.
-			st.set_color(k00); st.set_uv(Vector2(sx0, sz0) * UV_SCALE); st.add_vertex(w00)
-			st.set_color(k10); st.set_uv(Vector2(sx1, sz0) * UV_SCALE); st.add_vertex(w10)
-			st.set_color(k11); st.set_uv(Vector2(sx1, sz1) * UV_SCALE); st.add_vertex(w11)
-			st.set_color(k00); st.set_uv(Vector2(sx0, sz0) * UV_SCALE); st.add_vertex(w00)
-			st.set_color(k11); st.set_uv(Vector2(sx1, sz1) * UV_SCALE); st.add_vertex(w11)
-			st.set_color(k01); st.set_uv(Vector2(sx0, sz1) * UV_SCALE); st.add_vertex(w01)
+			st.set_color(k00); st.set_uv(Vector2(sx0, sz0) * UV_SCALE); st.set_uv2(j00); st.add_vertex(w00)
+			st.set_color(k10); st.set_uv(Vector2(sx1, sz0) * UV_SCALE); st.set_uv2(j10); st.add_vertex(w10)
+			st.set_color(k11); st.set_uv(Vector2(sx1, sz1) * UV_SCALE); st.set_uv2(j11); st.add_vertex(w11)
+			st.set_color(k00); st.set_uv(Vector2(sx0, sz0) * UV_SCALE); st.set_uv2(j00); st.add_vertex(w00)
+			st.set_color(k11); st.set_uv(Vector2(sx1, sz1) * UV_SCALE); st.set_uv2(j11); st.add_vertex(w11)
+			st.set_color(k01); st.set_uv(Vector2(sx0, sz1) * UV_SCALE); st.set_uv2(j01); st.add_vertex(w01)
 
 
 func _precompute_terrain_heights() -> void:
@@ -1481,7 +1758,7 @@ func _generate_terrain_mesh() -> void:
 	# ancla, así que hay que medir con el tallado apagado. Si se midiera con el
 	# tallado ya activo, la excavación se alimentaría de sí misma.
 	_entrance_anchor = POISystem.entrance_position(
-		world_seed, proc_bounds, Callable(self, "_is_inside_border"))
+		world_seed, proc_bounds, _wall_radius_at)
 	# La BOCA se alinea a un vértice del terreno. El tallado se corta en seco al oeste
 	# de la boca (esa tierra es el techo de la sala), así que el vértice de al lado
 	# queda a altura de pradera; si la boca cae ENTRE dos vértices, la interpolación
@@ -1496,7 +1773,9 @@ func _generate_terrain_mesh() -> void:
 	_entrance_anchor_valid = false
 	_entrance_floor_y = _compute_height_at(_entrance_anchor.x, _entrance_anchor.z) - ENTRANCE_DEPTH
 	_entrance_anchor_valid = true
+	_lap("terr_pre")
 	_precompute_terrain_heights()
+	_lap("terr_heights")
 
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1547,58 +1826,42 @@ func _generate_terrain_mesh() -> void:
 			var uv10 := Vector2(x1, z0) * UV_SCALE
 			var uv01 := Vector2(x0, z1) * UV_SCALE
 			var uv11 := Vector2(x1, z1) * UV_SCALE
+			var z00: Vector2 = _zone_uv2(x0, z0)
+			var z10: Vector2 = _zone_uv2(x1, z0)
+			var z01: Vector2 = _zone_uv2(x0, z1)
+			var z11: Vector2 = _zone_uv2(x1, z1)
 
 			# Triángulo 1: v00 - v10 - v11
-			st.set_color(c00); st.set_uv(uv00); st.add_vertex(v00)
-			st.set_color(c10); st.set_uv(uv10); st.add_vertex(v10)
-			st.set_color(c11); st.set_uv(uv11); st.add_vertex(v11)
+			st.set_color(c00); st.set_uv(uv00); st.set_uv2(z00); st.add_vertex(v00)
+			st.set_color(c10); st.set_uv(uv10); st.set_uv2(z10); st.add_vertex(v10)
+			st.set_color(c11); st.set_uv(uv11); st.set_uv2(z11); st.add_vertex(v11)
 			# Triángulo 2: v00 - v11 - v01
-			st.set_color(c00); st.set_uv(uv00); st.add_vertex(v00)
-			st.set_color(c11); st.set_uv(uv11); st.add_vertex(v11)
-			st.set_color(c01); st.set_uv(uv01); st.add_vertex(v01)
+			st.set_color(c00); st.set_uv(uv00); st.set_uv2(z00); st.add_vertex(v00)
+			st.set_color(c11); st.set_uv(uv11); st.set_uv2(z11); st.add_vertex(v11)
+			st.set_color(c01); st.set_uv(uv01); st.set_uv2(z01); st.add_vertex(v01)
 
+	_lap("terr_cells")
 	st.generate_normals()
 	var mesh: ArrayMesh = st.commit()
+	_lap("terr_normals_commit")
 
 	# Material: vertex colors + procedural detail texture for surface micro-relief.
 	# Mirrors _make_cave_material() pattern: NoiseTexture2D detail_albedo MUL +
 	# triplanar world mapping. Fine frequency (0.35) = ~3m texture tiles = visible
 	# ground grain up close without competing with vertex color patches at distance.
 	# vertex_color_use_as_albedo stays ON — the detail layer multiplies on top.
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	# The _height_to_color* palette was authored as DISPLAY (sRGB) tones. Without
-	# this flag Godot feeds vertex colors to the shader as linear, which washes
-	# the olive greens to pale cream ("nieve/desierto" ground, visible the moment
-	# daylight landed on it, 2026-07-28). Same color-space family bug as the
-	# Blender FLOAT_COLOR gotcha in blender-asset-smith.
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.6  # Wave1.5: 0.92→0.6 — damp sheen so crystal/river light streaks across ground
-	mat.metallic = 0.0
+	# 2026-11-28 (Joan: "plasticina", same blotches over the whole map): the ground is now a
+	# ShaderMaterial (p1_terrain.gdshader) - anti-tiled detail, world-space macro variation, dirt
+	# patches from vertex alpha, rock on slopes, no plasticine sheen. Vertex RGB carries the zone
+	# colour (see _height_to_color_at: lush near water, straw far from it).
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scenes/levels/p1_terrain.gdshader") as Shader
+	mat.set_shader_parameter("detail_tex", load("res://assets/art/piso1_pradera/textures/grass_mod_01.png"))
+	mat.set_shader_parameter("detail_nrm", load("res://assets/art/piso1_pradera/textures/grass_normal_01.png"))
+	mat.set_shader_parameter("dirt_tex", load(FINISH_TEX_DIR + "brown_mud_dry_diff_512.jpg"))
+	mat.set_shader_parameter("rock_tex", load(FINISH_TEX_DIR + "rocky_trail_diff_512.jpg"))
+	mat.set_shader_parameter("rock_nrm", load(FINISH_TEX_DIR + "rocky_trail_nor_512.jpg"))
 
-	# ── Real grass detail (2026-08-27, PO: "el pasto sigue siendo textura de
-	# un puro color... refeo"): the grey noise stand-in is replaced by the
-	# generated grass textures (game/tools/textures/gen_prairie_textures.py).
-	# grass_mod is MEAN-NORMALIZED so the MUL blend adds patch + blade
-	# variation without darkening or repainting the vertex-color zone ramp,
-	# and the blade-scale normal map gives the ground micro-relief under the
-	# new day key light.
-	var detail_tex: Texture2D = load("res://assets/art/piso1_pradera/textures/grass_mod_01.png")
-	var detail_nrm: Texture2D = load("res://assets/art/piso1_pradera/textures/grass_normal_01.png")
-
-	mat.detail_enabled = true
-	mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-	mat.detail_albedo = detail_tex
-	mat.detail_normal = detail_nrm
-	mat.normal_scale = 0.55
-
-	# uv1_triplanar does NOT affect the detail layer — detail uses UV0 (set per vertex
-	# above). Triplanar was removed here because it only applies to the base albedo
-	# channel (which uses vertex colors, so scale is irrelevant there too).
-	# UV0 world-scale is set in the vertex loop: uv_scale=0.22 → ~4.5m tile.
-
-	# Lo guarda la loma de la antesala: es geometría aparte que tiene que leerse como
-	# la MISMA tierra, o se ve como un parche pegado sobre el pasto.
 	_terrain_material = mat
 
 	var terrain_mi := MeshInstance3D.new()
@@ -1616,6 +1879,7 @@ func _generate_terrain_mesh() -> void:
 	shape.data = mesh.get_faces()
 	col.shape = shape
 	body.add_child(col)
+	_lap("terr_collision")
 
 
 func _height_to_color(h: float) -> Color:
@@ -1632,13 +1896,14 @@ func _height_to_color(h: float) -> Color:
 	# principio Kimetsu del _art_canon: bioma desaturado para que las skills
 	# (color saturado) resalten. Evita la fatiga/after-images del verde chillón.
 	# Bajo: verde-oliva pradera — Medio: oliva claro — Alto: tierra/roca.
+	# Round 2 (2026-11-28, Joan: "milico"/camouflage): natural prairie greens, not the dark olive.
 	var base_color: Color
 	if t < 0.4:
-		base_color = Color(0.22, 0.31, 0.17).lerp(Color(0.31, 0.39, 0.23), t / 0.4)
+		base_color = Color(0.20, 0.56, 0.11).lerp(Color(0.26, 0.58, 0.13), t / 0.4)   # round 3: vivid prairie green
 	elif t < 0.75:
-		base_color = Color(0.31, 0.39, 0.23).lerp(Color(0.40, 0.41, 0.28), (t - 0.4) / 0.35)
+		base_color = Color(0.26, 0.58, 0.13).lerp(Color(0.38, 0.56, 0.17), (t - 0.4) / 0.35)
 	else:
-		base_color = Color(0.40, 0.41, 0.28).lerp(Color(0.44, 0.40, 0.32), (t - 0.75) / 0.25)
+		base_color = Color(0.38, 0.56, 0.17).lerp(Color(0.50, 0.46, 0.30), (t - 0.75) / 0.25)
 	# Base height-only color; see _height_to_color_at() for the world-XZ noise-varied wrapper.
 	return base_color
 
@@ -1658,23 +1923,23 @@ func _height_to_color_at(h: float, x: float, z: float) -> Color:
 	if _color_noise == null:
 		return base
 
-	# Large-scale patch noise (~40m patches at frequency=1.0 * coord scale 0.025).
-	var n_large: float = _color_noise.get_noise_2d(x * 0.025, z * 0.025)
-	n_large = (n_large + 1.0) * 0.5  # 0..1
+	# Round 2: the 40 m / 8 m noise blobs (dark soil / moss / chalk) were the "military camouflage".
+	# Colour now comes from wetness, dryness and slope only (below) - smooth gradients, no blobs.
+	const PALE_CHALK: Color  = Color(0.46, 0.43, 0.35)   # outcrop rock tone
+	var result: Color = base
 
-	# Fine-grain noise (~8m speckling at frequency=1.0 * coord scale 0.125).
-	var n_fine: float = _color_noise.get_noise_2d(x * 0.125 + 500.0, z * 0.125 + 500.0)
-	n_fine = (n_fine + 1.0) * 0.5  # 0..1
-
-	# Three earthy blend targets (all desaturated — Kimetsu canon)
-	const DARK_SOIL: Color   = Color(0.17, 0.19, 0.13)   # damp dark humus
-	const MOSSY_GREY: Color  = Color(0.27, 0.31, 0.22)   # lichen/moss patch
-	const PALE_CHALK: Color  = Color(0.42, 0.40, 0.33)   # mineral/chalk break
-
-	# Blend: large-patch drives soil vs. base; fine noise adds chalk highlights
-	var patch_color: Color = base.lerp(DARK_SOIL, clampf((n_large - 0.55) * 2.2, 0.0, 0.38))
-	patch_color = patch_color.lerp(MOSSY_GREY, clampf((0.35 - n_large) * 2.0, 0.0, 0.28))
-	var result: Color = patch_color.lerp(PALE_CHALK, clampf((n_fine - 0.72) * 1.8, 0.0, 0.20))
+	# Zones (2026-11-28, Joan: a real prairie varies): greener and taller near rivers and the
+	# oasis, dry straw far from water, bare-dirt patches mostly in the dry zones. Driven by the
+	# same wetness/dryness fields the flora uses, so ground and vegetation agree.
+	const LUSH_TONE: Color = Color(0.10, 0.52, 0.09)
+	const DRY_TONE: Color  = Color(0.46, 0.60, 0.17)   # round 3: dry = yellow-GREEN, never khaki
+	const DIRT_TONE: Color = Color(0.42, 0.33, 0.22)
+	var wet: float = _wetness_at(x, z)
+	var dry: float = _dryness_at(x, z, wet)
+	result = result.lerp(LUSH_TONE, wet * 0.72)
+	result = result.lerp(DRY_TONE, dry * 0.5)
+	# No bald/dirt blotches (round 2): bare soil will come from the zone texture slots (mud) later.
+	var dirt: float = 0.0
 
 	# Round-A #2: Outcrop color bias — raised cells get an extra chalk/rock shift.
 	# Gated by flat_radius EXACTLY like the geometry bump in _compute_height_at, so the
@@ -1689,6 +1954,22 @@ func _height_to_color_at(h: float, x: float, z: float) -> Color:
 			ramp = smoothstep(0.0, 1.0, ramp)
 			# Blend toward chalk/mineral tone (desaturated, slightly warm)
 			result = result.lerp(PALE_CHALK, ramp * 0.55)
+
+	# Oasis wet edge: ground just above the sheet turns to dark damp mud, tapering into the lush ring.
+	if _p1.get("oasis") != null:
+		var oo: Vector2 = _p1["oasis"]
+		if Vector2(x - oo.x, z - oo.y).length() < OASIS_WATER_SEARCH_R:
+			var above: float = h - _oasis_water_y()
+			if above < 0.9:
+				result = result.lerp(Color(0.17, 0.15, 0.11), clampf(1.0 - above / 0.9, 0.0, 1.0) * 0.85)
+
+	# Wet river margin (round 2): the ground darkens and greens in a band along the whole river.
+	if not _stream_polylines.is_empty():
+		var rq: Array = _dist_sq_to_streams(x, z)
+		var rd: float = sqrt(float(rq[0]))
+		var rhw: float = _stream_hw_at(x, z)
+		var wet_band: float = 1.0 - smoothstep(rhw + 0.5, rhw + 10.0, rd)
+		result = result.lerp(Color(0.12, 0.2, 0.08), wet_band * 0.5)
 
 	# Round-B: Streambed color — wet dark mud / pebble tone inside channel.
 	# Uses the same spawn-bowl guard as the geometry carve (FLAT_RADIUS_BASE * _scale).
@@ -1718,7 +1999,113 @@ func _height_to_color_at(h: float, x: float, z: float) -> Color:
 				if fn > 0.35:
 					result = result.lerp(DRY_EARTH, clampf(fall * (fn - 0.35) * 2.0, 0.0, 0.55))
 
+	result.a = 1.0 - clampf(dirt, 0.0, 1.0)
 	return result
+
+
+## (wet, dry) per vertex, written to UV2 so the terrain shader can pick a texture set per zone.
+func _zone_uv2(x: float, z: float) -> Vector2:
+	var w: float = _wetness_at(x, z)
+	return Vector2(w, _dryness_at(x, z, w))
+
+
+## 0 = dry prairie, 1 = at the water. Falls off ~48 m from a river, ~110 m from the oasis.
+func _wetness_at(x: float, z: float) -> float:
+	var w: float = 0.0
+	if not _stream_polylines.is_empty():
+		var d: float = sqrt(float(_dist_sq_to_streams(x, z)[0]))
+		w = maxf(w, 1.0 - clampf(d / 48.0, 0.0, 1.0))
+	if _p1.get("oasis") != null:
+		var o: Vector2 = _p1["oasis"]
+		w = maxf(w, 1.0 - clampf(Vector2(x - o.x, z - o.y).length() / 110.0, 0.0, 1.0))
+	return w * w * (3.0 - 2.0 * w)
+
+
+## 0..1: how dry the prairie is here - far from water, modulated by a ~170 m regional noise so
+## some far zones stay green and others go to straw.
+func _dryness_at(x: float, z: float, wet: float = -1.0) -> float:
+	if wet < 0.0:
+		wet = _wetness_at(x, z)
+	if _color_noise == null:
+		return 0.0
+	var zn: float = (_color_noise.get_noise_2d(x * 0.006 + 90.0, z * 0.006 - 40.0) + 1.0) * 0.5
+	return pow(1.0 - wet, 1.5) * (0.30 + 0.70 * smoothstep(0.30, 0.70, zn))
+
+
+## Round 2 (2026-11-28): the ambient-fauna spawners are declared in the .tscn at y=0-10 while the
+## terrain sits at +1..+16, so butterflies/rabbits/birds spawned INSIDE the ground (20+20+12 buried
+## creatures on seed 58, all running AI + animation for nothing). Lift each spawner to the surface.
+## Moves every non-aerial enemy standing in deep water (> 0.6 m) to the nearest dry spot (< 0.2 m).
+## Spawn tables / camps / the pond POI drop mobs by offset from a centre, with no idea where the water is.
+func _relocate_submerged_spawns() -> void:
+	if lab_poi_focus != "" or _terrain_heights.is_empty():
+		return
+	var moved: int = 0
+	for child in get_children():
+		var e := child as CharacterBody3D
+		if e == null or not e.is_in_group("enemies") or _is_aerial_enemy(e):
+			continue
+		var p: Vector3 = e.global_position
+		if water_depth_at(p) <= 0.6:
+			continue
+		var done: bool = false
+		var r: float = 2.0
+		while r <= 60.0 and not done:
+			for k in range(12):
+				var a: float = TAU * float(k) / 12.0
+				var c := Vector3(p.x + cos(a) * r, p.y, p.z + sin(a) * r)
+				if water_depth_at(c) < 0.2 and _is_inside_border(c):
+					e.global_position = Vector3(c.x, get_terrain_height(c.x, c.z) + 0.5, c.z)
+					moved += 1
+					done = true
+					break
+			r += 2.0
+	if moved > 0:
+		print("[Spawns] %d submerged ground mobs moved to dry land" % moved)
+
+
+func _lift_ambient_fauna() -> void:
+	var fauna: Node = get_node_or_null("AmbientFauna")
+	if fauna == null or _terrain_heights.is_empty():
+		return
+	for sp in fauna.get_children():
+		var n3 := sp as Node3D
+		if n3 == null:
+			continue
+		var lift: float = 1.2
+		var nm: String = String(sp.name)
+		if nm.begins_with("Bird"):
+			lift = 12.0
+		elif nm.begins_with("Rabbit"):
+			lift = 0.2
+		n3.position.y = get_terrain_height(n3.position.x, n3.position.z) + lift
+		# The creatures were instantiated (in the spawner's _ready) before the terrain existed, at a
+		# fixed height over the spawner: on a slope part of them are still underground. Snap each.
+		if not nm.begins_with("Bird"):
+			for cr in sp.get_children():
+				var c3 := cr as Node3D
+				if c3 != null:
+					var gp: Vector3 = c3.global_position
+					c3.global_position.y = get_terrain_height(gp.x, gp.z) + lift
+
+
+## Bank boulders/slabs whose whole AABB ended below the render surface are invisible and still cost
+## a node + a collider each (197 on seed 58). Free them.
+func _cull_buried_bank_nodes() -> void:
+	var container: Node = get_node_or_null("StreamBankProfiles")
+	if container == null:
+		return
+	var culled: int = 0
+	for n in container.get_children():
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var ab: AABB = mi.global_transform * mi.get_aabb()
+		var c: Vector3 = ab.get_center()
+		if ab.end.y < get_render_surface_height(c.x, c.z) - 0.15:
+			culled += 1
+			mi.queue_free()
+	print("[StreamBankProfiles] %d buried bank nodes culled" % culled)
 
 
 func _hide_flat_ground() -> void:
@@ -1775,6 +2162,11 @@ func _snap_all_to_terrain() -> void:
 			body.global_position.y = terrain_y + 1.0
 
 
+const WALL_TEX_PERIOD_M: float = 6.0
+
+
+var _wall_material: ShaderMaterial = null
+
 func _build_organic_border() -> void:
 	for i in range(BORDER_WALL_SEGMENTS):
 		var angle1: float = float(i) / float(BORDER_WALL_SEGMENTS) * 360.0
@@ -1798,10 +2190,17 @@ func _build_organic_border() -> void:
 		# (PixelDither con min>max = visible de cerca) — de lejos se desvanece y
 		# el horizonte lo hace la ladera-montaña del anillo que ya existe detras.
 		# La colision CSG no depende de lo visual: el limite sigue bloqueando.
-		var wall_mat: StandardMaterial3D = _make_cave_material(COLOR_BORDER).duplicate()
-		wall_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-		wall_mat.distance_fade_min_distance = 95.0
-		wall_mat.distance_fade_max_distance = 55.0
+		# Round 3 (canon: crystal_ceiling_prairie_key.png): the wall is PALE grey-white with vertical
+		# streaks, lit by the vault's bounce - never dark/brown. One shared world-space shader material
+		# (no per-segment seams: it is keyed on the angle around the tower and on world height).
+		if _wall_material == null:
+			_wall_material = ShaderMaterial.new()
+			_wall_material.shader = load("res://scenes/levels/p1_wall.gdshader") as Shader
+		var wall_mat: ShaderMaterial = _wall_material
+		# 2026-11-28 (Joan: blue void behind the wall, terrain reads as a floating plate): the
+		# pixel-dither fade is gone - it left a patchy half-wall and let the world's edge show.
+		# The wall is now solid and runs floor-to-roof (below); the depth fog of the Environment
+		# is what hides it from afar, so it only reads once you are close (p1_generacion.md §1).
 		wall.material_override = wall_mat
 		# Task 1 (2026-07-20): anchor the wall's BASE to the local terrain height
 		# instead of assuming y=0. This is THE actual non-climbable guarantee for the
@@ -1821,8 +2220,9 @@ func _build_organic_border() -> void:
 		# segment; BORDER_WALL_HEIGHT's own constant is untouched. Floored at 1.0 so
 		# a pathological ground_y (already at/above the ceiling) never collapses the
 		# CSGBox3D to a zero/negative-size degenerate shape.
-		var actual_wall_height: float = maxf(
-			minf(BORDER_WALL_HEIGHT, CEILING_HEIGHT - ground_y - BORDER_WALL_CEILING_MARGIN), 1.0)
+		# Floor-to-roof (2026-11-28): the tower's inner wall touches the ceiling slab, so from
+		# inside you never see past it (no sky-blue void above a 32 m fence).
+		var actual_wall_height: float = maxf(CEILING_HEIGHT - ground_y + 1.0, 1.0)
 		wall.size = Vector3(seg_len + 0.5, actual_wall_height, 3.0)
 		wall.position = mid + Vector3(0, ground_y + actual_wall_height * 0.5, 0)
 		wall.rotation.y = -seg_angle
@@ -1921,7 +2321,8 @@ func _build_crystal_field() -> void:
 			continue
 
 		monarch_positions.append(Vector3(mx, 0, mz))
-		var monarch_color: Color = crystal_colors[m % crystal_colors.size()]
+		var monarch_color: Color = crystal_colors[m % crystal_colors.size()]   # only used for the (disabled) shards
+		var monarch_light_col: Color = Color(0.82, 0.92, 1.0)
 
 		# Cristal central gigante
 		_spawn_crystal_shard("Monarch%d_Core" % m,
@@ -1961,7 +2362,7 @@ func _build_crystal_field() -> void:
 		# cubemap de un omni). monarch_shadows=false la apaga para co-op pesado.
 		var ml: SpotLight3D = SpotLight3D.new()
 		ml.name = "MonarchLight%d" % m
-		ml.light_color = Color(monarch_color.r, monarch_color.g * 0.95, monarch_color.b * 0.9)
+		ml.light_color = monarch_light_col
 		ml.light_energy = monarch_light_energy
 		ml.spot_range = CEILING_HEIGHT + 25.0
 		ml.spot_angle = monarch_spot_angle
@@ -1981,8 +2382,10 @@ func _build_crystal_field() -> void:
 	# each picking its own unrelated position. SKY accents are the regular cluster
 	# field below — already trends cooler by construction (2 of 3 crystal_colors —
 	# cool cyan + violet — outweigh the 1 warm amber in the random draw).
-	if not monarch_positions.is_empty() and _crystal_ceiling != null:
-		_crystal_ceiling.anchor_focus_light(Vector2(monarch_positions[0].x, monarch_positions[0].z))
+	if _crystal_ceiling != null:
+		# Round 3: the white "sun" core of the vault sits at the centre of the map (the sky seen from the
+		# spawn bowl), not wherever monarch 0 landed; the focus light agrees with it.
+		_crystal_ceiling.anchor_focus_light(CEILING_CORE_XZ)
 
 	# ── 2. Clusters — "lightning bolt" branching distribution across MULTIPLE
 	# height bands (Task 3, 2026-07-20 — Joan: DanMachi's crystal-sky is one
@@ -2090,13 +2493,18 @@ func _build_crystal_field() -> void:
 			var cl: OmniLight3D = OmniLight3D.new()
 			cl.name = "CrystalLight%d" % i
 			# Tint-matched to crystal color (saturated, not washed toward white)
-			cl.light_color = cluster_color
+			cl.light_color = Color(0.82, 0.92, 1.0)
 			cl.light_energy = CRYSTAL_LIGHT_ENERGY + _rng.randf_range(-0.3, 0.3)
 			cl.omni_range = clampf(CRYSTAL_LIGHT_RANGE + _rng.randf_range(-3.0, 2.0), 14.0, 26.0)
 			cl.omni_attenuation = 1.5
 			cl.shadow_enabled = false
 			cl.position = Vector3(path_x, cy_light, path_z)
-			add_child(cl)
+			# Round 3: these mid-air omnis (y 20-66 m, range <= 26 m) never reached the ground; they only
+			# cost clustered-light slots. Dropped together with the floating shards.
+			if CRYSTAL_FLOATING_FIELD:
+				add_child(cl)
+			else:
+				cl.free()
 
 	# ── 3. Flush cristales acumulados a MultiMesh ────────────────────────────
 	_flush_crystal_multimeshes()
@@ -2185,6 +2593,10 @@ func _spawn_crystal_shard(_shard_name: String, center: Vector3, base_color: Colo
 	basis = basis.scaled(Vector3(width, length, depth))
 	var xform := Transform3D(basis, pos)
 
+	# Round 3 (2026-11-28): the mid-air shards read as multi-colour confetti. The RNG draws above are
+	# kept so the rest of the world generation stays identical per seed; nothing is spawned.
+	if not CRYSTAL_FLOATING_FIELD:
+		return
 	# Acumular por color
 	if base_color == COLOR_CRYSTAL_COOL:
 		_crystal_cool_transforms.append(xform)
@@ -2288,6 +2700,209 @@ func _get_crystal_mesh() -> Mesh:
 	_crystal_mesh_cache = m
 	return m
 
+## Hanging crystals that make the roof read as a CRYSTAL ceiling (Joan, 2026-11-28; canon: the
+## floor is inside a tower under a crystal roof). Round 2: under a third of the count, much shorter,
+## hung from the roof so the eye still sees the whole prairie; two LODs (detailed prism near, 4-sided
+## pyramid far) in 100 m chunks with visibility ranges + fade. Own RNG: does not touch _rng.
+const CEILING_CORE_XZ: Vector2 = Vector2(0.0, 0.0)
+const CEILING_SPIKE_CLUSTERS: int = 80
+const CEILING_SPIKE_LEN_MIN: float = 2.5
+const CEILING_SPIKE_LEN_MAX: float = 14.0
+const CEILING_SPIKE_CHUNK: float = 110.0
+const CEILING_SPIKE_LOD_M: float = 120.0
+
+
+## sides >= 5: shouldered prism with a pointed tip; `ridged` adds an upper bevel ring (near LOD).
+func _ceiling_spike_mesh(sides: int, ridged: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top: Array[Vector3] = []
+	var mid: Array[Vector3] = []
+	var low: Array[Vector3] = []
+	for i in range(sides):
+		var a: float = TAU * float(i) / float(sides) + 0.3
+		var rj: float = 1.0 if not ridged else (1.0 + 0.08 * sin(float(i) * 2.7))
+		top.append(Vector3(cos(a) * 0.82, 0.0, sin(a) * 0.82))
+		mid.append(Vector3(cos(a) * 1.0 * rj, -0.5, sin(a) * 1.0 * rj))
+		low.append(Vector3(cos(a) * 0.72 * rj, -0.78, sin(a) * 0.72 * rj))
+	var tip := Vector3(0.05, -1.0, -0.03)
+	var quads: Array = [[top, mid, 0.0, 0.5]]
+	if ridged:
+		quads = [[top, mid, 0.0, 0.5], [mid, low, 0.5, 0.78]]
+	for q in quads:
+		var r0: Array = q[0]
+		var r1: Array = q[1]
+		for i in range(sides):
+			var j: int = (i + 1) % sides
+			for tri in [[r0[i], r1[j], r1[i], q[2], q[3], q[3]], [r0[i], r0[j], r1[j], q[2], q[2], q[3]]]:
+				for k in range(3):
+					st.set_uv(Vector2(0.0, tri[3 + k]))
+					st.add_vertex(tri[k])
+	var last: Array = low if ridged else mid
+	var last_v: float = 0.78 if ridged else 0.5
+	for i in range(sides):
+		var j: int = (i + 1) % sides
+		for pt in [[last[i], last[j], tip]]:
+			st.set_uv(Vector2(0.0, last_v)); st.add_vertex(pt[0])
+			st.set_uv(Vector2(0.0, last_v)); st.add_vertex(pt[1])
+			st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(pt[2])
+	st.generate_normals()
+	return st.commit()
+
+
+func _build_ceiling_crystals() -> void:
+	var vrng := RandomNumberGenerator.new()
+	vrng.seed = world_seed + 9001
+	var roof_y: float = CEILING_HEIGHT - 1.6
+	var radius: float = _border_radius_base + 40.0
+	var chunks: Dictionary = {}   # Vector2i -> [Transform3D[], Color[]]
+	# Round 3: FORMATIONS growing from the roof (a dominant prism + a crowd of smaller ones leaning
+	# out of the same base), all pale blue-white. The densest, whitest formation hangs at the core.
+	var centres: Array = []   # [Vector2 centre, float scale, bool core]
+	centres.append([CEILING_CORE_XZ, 1.7, true])
+	for _c in range(int(CEILING_SPIKE_CLUSTERS * _scale * _scale)):
+		var ca: float = vrng.randf() * TAU
+		var cr: float = radius * sqrt(vrng.randf())
+		centres.append([Vector2(cos(ca) * cr, sin(ca) * cr), vrng.randf_range(0.7, 1.25), false])
+	for entry in centres:
+		var centre: Vector2 = entry[0]
+		var k: float = entry[1]
+		var is_core: bool = entry[2]
+		var n_spikes: int = vrng.randi_range(18, 28) if is_core else vrng.randi_range(8, 16)
+		for m in range(n_spikes):
+			var tier: float = vrng.randf()
+			# One dominant (tallest) spike, a few mid ones, the rest short shards.
+			var len: float
+			if m == 0:
+				len = CEILING_SPIKE_LEN_MAX * 1.3 * k
+			elif tier < 0.3:
+				len = vrng.randf_range(CEILING_SPIKE_LEN_MAX * 0.45, CEILING_SPIKE_LEN_MAX * 0.8) * k
+			else:
+				len = vrng.randf_range(CEILING_SPIKE_LEN_MIN, CEILING_SPIKE_LEN_MAX * 0.45) * k
+			var wid: float = len * vrng.randf_range(0.16, 0.26)
+			var off := Vector2(vrng.randfn(0.0, 3.0 * k), vrng.randfn(0.0, 3.0 * k)) if m > 0 else Vector2.ZERO
+			if is_core:
+				off *= 2.2
+			# Lean away from the formation centre (they fan out of a common base).
+			var lean_dir: float = atan2(off.y, off.x) if m > 0 else vrng.randf() * TAU
+			var lean_amt: float = vrng.randf_range(0.05, 0.38) if m > 0 else 0.06
+			var lean := Basis(Vector3.UP, lean_dir) * Basis(Vector3.FORWARD, lean_amt) * Basis(Vector3.UP, vrng.randf() * TAU)
+			var pos := Vector3(centre.x + off.x, roof_y + 0.6, centre.y + off.y)
+			var base_col: Color = Color(0.85, 0.94, 1.0) if is_core else CRYSTAL_PALE[vrng.randi() % CRYSTAL_PALE.size()]
+			var key := Vector2i(int(floor(pos.x / CEILING_SPIKE_CHUNK)), int(floor(pos.z / CEILING_SPIKE_CHUNK)))
+			if not chunks.has(key):
+				chunks[key] = [[], []]
+			chunks[key][0].append(Transform3D(lean * Basis.from_scale(Vector3(wid, len, wid)), pos))
+			chunks[key][1].append(base_col)
+	var mesh_near: ArrayMesh = _ceiling_spike_mesh(6, true)
+	var mesh_far: ArrayMesh = _ceiling_spike_mesh(4, false)
+	_crystal_spike_mat_near = ShaderMaterial.new()
+	_crystal_spike_mat_near.shader = load("res://scenes/levels/p1_crystal_spike.gdshader") as Shader
+	var mat_near: ShaderMaterial = _crystal_spike_mat_near
+	var mat_far := ShaderMaterial.new()
+	mat_far.shader = mat_near.shader
+	mat_far.set_shader_parameter("detailed", false)
+	var holder := Node3D.new()
+	holder.name = "CeilingCrystals"
+	add_child(holder)
+	for key in chunks:
+		var xf: Array = chunks[key][0]
+		var cols: Array = chunks[key][1]
+		for lod in range(2):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = mesh_near if lod == 0 else mesh_far
+			mm.instance_count = xf.size()
+			for i in range(xf.size()):
+				mm.set_instance_transform(i, xf[i])
+				mm.set_instance_color(i, cols[i])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "Chunk%d_%d_%s" % [key.x, key.y, "near" if lod == 0 else "far"]
+			mmi.multimesh = mm
+			mmi.material_override = mat_near if lod == 0 else mat_far
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			if lod == 0:
+				mmi.visibility_range_end = CEILING_SPIKE_LOD_M
+				mmi.visibility_range_end_margin = 20.0
+			else:
+				mmi.visibility_range_begin = CEILING_SPIKE_LOD_M
+				mmi.visibility_range_begin_margin = 20.0
+			holder.add_child(mmi)
+
+
+## Material shared by every spike (vault formations and ground clusters), created in _build_ceiling_crystals.
+var _crystal_spike_mat_near: ShaderMaterial = null
+
+
+## Ground-level crystal clusters (canon: crystal_ceiling_prairie_key.png - a tall dominant spike with
+## smaller ones, pale blue, same material as the vault). Tall on purpose (4-10 m): they must read as
+## landmarks, not as shards within hand's reach. Solid (one cylinder per cluster). Own RNG.
+func _build_ground_crystals() -> void:
+	if _crystal_spike_mat_near == null:
+		return
+	var vrng := RandomNumberGenerator.new()
+	vrng.seed = world_seed + 9101
+	var mesh: ArrayMesh = _ceiling_spike_mesh(6, true)
+	var xfs: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	var body := StaticBody3D.new()
+	body.name = "GroundCrystalBodies"
+	var placed: int = 0
+	var tries: int = 0
+	while placed < CRYSTAL_GROUND_CLUSTERS and tries < 600:
+		tries += 1
+		var a: float = vrng.randf() * TAU
+		var r: float = _border_radius_base * 0.82 * sqrt(vrng.randf())
+		var x: float = cos(a) * r
+		var z: float = sin(a) * r
+		if r < 45.0 * _scale or not _is_inside_border(Vector3(x, 0.0, z)):
+			continue
+		if _wetness_at(x, z) > 0.55:
+			continue   # keep them off the banks and the oasis shore
+		var gy: float = _compute_height_at(x, z)
+		var dom: float = vrng.randf_range(7.0, 15.0)
+		var n: int = vrng.randi_range(4, 8)
+		for m in range(n):
+			var len: float = dom if m == 0 else dom * vrng.randf_range(0.22, 0.6)
+			var wid: float = len * vrng.randf_range(0.17, 0.25)
+			var off := Vector2(vrng.randfn(0.0, 2.6), vrng.randfn(0.0, 2.6)) * (1.0 if m > 0 else 0.0)
+			var ang: float = atan2(off.y, off.x)
+			var lean_amt: float = vrng.randf_range(0.1, 0.42) if m > 0 else 0.05
+			# Mesh hangs from y=0 down to y=-1: flip it over so it grows up out of the ground.
+			var basis := Basis(Vector3.UP, ang) * Basis(Vector3.FORWARD, lean_amt) * Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, vrng.randf() * TAU)
+			var gh: float = _compute_height_at(x + off.x, z + off.y)
+			xfs.append(Transform3D(basis * Basis.from_scale(Vector3(wid, len, wid)), Vector3(x + off.x, gh - len * 0.12, z + off.y)))
+			cols.append(CRYSTAL_PALE[vrng.randi() % CRYSTAL_PALE.size()].lerp(Color(1, 1, 1), 0.15))
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = dom * 0.2
+		cyl.height = dom * 0.8
+		cs.shape = cyl
+		cs.position = Vector3(x, gy + dom * 0.4, z)
+		body.add_child(cs)
+		placed += 1
+	if xfs.is_empty():
+		body.free()
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = xfs.size()
+	for i in range(xfs.size()):
+		mm.set_instance_transform(i, xfs[i])
+		mm.set_instance_color(i, cols[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "GroundCrystals"
+	mmi.multimesh = mm
+	mmi.material_override = _crystal_spike_mat_near
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+	add_child(body)
+
+
 func _build_landmark_pillars() -> void:
 	for i in range(PILLAR_COUNT):
 		var angle: float = (float(i) / float(PILLAR_COUNT)) * TAU + _rng.randf_range(-0.2, 0.2)
@@ -2316,15 +2931,12 @@ func _build_landmark_pillars() -> void:
 		if height <= 1.0:
 			continue
 
-		var pillar: CSGCylinder3D = CSGCylinder3D.new()
+		# 2026-11-28 round 2: irregular rock (P1Pillar: lumps + strata + facets + flared foot and
+		# capital) instead of CSG cylinders - they read as load-bearing but were "perfect cylinders".
+		var pillar_radius: float = _rng.randf_range(PILLAR_RADIUS_MIN, PILLAR_RADIUS_MAX)
+		var pillar: Node3D = P1Pillar.build_node(pillar_radius, height, world_seed * 31 + i, _make_pillar_material())
 		pillar.name = "LandmarkPillar%d" % i
-		pillar.radius = _rng.randf_range(2.0, 4.0)
-		pillar.height = height
-		pillar.sides = 8
-		pillar.use_collision = true
-		# Round-A #1: landmark pillars use cave material (worked stone, not flat color)
-		pillar.material_override = _make_cave_material(COLOR_PILLAR)
-		pillar.position = Vector3(base_x, ground_y + height * 0.5, base_z)
+		pillar.position = Vector3(base_x, ground_y, base_z)
 		add_child(pillar)
 
 # ── POI builders ──────────────────────────────────────────────────────────────
@@ -3333,6 +3945,7 @@ func _build_boss_arena(poi: POISystem.POI) -> void:
 	var hd: float = sz.y * 0.5
 	var wall_h: float = 6.0
 	var wall_t: float = 1.2
+	var first_child: int = get_child_count()   # everything added below is re-parented to the arena pivot
 
 	# Ground slab — flat color OK (it's a floor surface)
 	_add_csg_box("BossGround", pos + Vector3(0, 0.02, 0),
@@ -3386,6 +3999,28 @@ func _build_boss_arena(poi: POISystem.POI) -> void:
 	trigger.add_child(trigger_shape)
 	trigger.position = pos + Vector3(-hw + wall_t * 0.5, wall_h * 0.5, 0)
 	add_child(trigger)
+
+	# King landmark placeholder (the throne / small building art is NOT built yet — p1_generacion.md
+	# §5). The stairs to P2 appear behind it when the king dies (see _on_boss_died).
+	_add_cave_csg_box("KingThronePlaceholder", pos + Vector3(hw - 10.0, 1.0, 0.0),
+		Vector3(3.0, 2.0, 3.0), COLOR_RUIN, true)
+
+	# The arena is modelled with its gate on the west side. The king sits near the wall, wherever
+	# the seed put it, so turn the whole arena about its centre until the gate faces the map centre
+	# (the way the player arrives): local -x -> world direction (-pos).normalized().
+	var to_centre: Vector3 = -pos
+	var pivot := Node3D.new()
+	pivot.name = "BossArena"
+	var kids: Array[Node] = []
+	for i in range(first_child, get_child_count()):
+		kids.append(get_child(i))
+	add_child(pivot)
+	pivot.position = pos
+	pivot.rotation.y = atan2(to_centre.z, -to_centre.x)
+	for k in kids:
+		remove_child(k)
+		(k as Node3D).position -= pos
+		pivot.add_child(k)
 
 	var spawn_center: Vector3 = pos + Vector3(0, 1.5, 0)
 	var spawned := [false]  # Array wrapper para mutar desde lambda
@@ -3563,6 +4198,77 @@ func _build_well(poi: POISystem.POI) -> void:
 	water.position = pos + Vector3(0, 0.3, 0)
 	add_child(water)
 
+## Radius at which the basin floor reaches `water_y` along `angle` from the oasis centre.
+func _oasis_shore_radius(centre: Vector3, water_y: float, angle: float) -> float:
+	var dir := Vector2(cos(angle), sin(angle))
+	var r: float = 1.0
+	while r < 42.0:
+		if get_terrain_height(centre.x + dir.x * r, centre.z + dir.y * r) >= water_y - 0.02:
+			return maxf(r - 0.2, 2.0)
+		r += 0.5
+	return 42.0
+
+
+func _build_oasis_water(centre: Vector3, water_y: float, base_mat: ShaderMaterial) -> void:
+	const N: int = 56
+	var radii: Array[float] = []
+	for i in range(N):
+		radii.append(_oasis_shore_radius(centre, water_y, TAU * float(i) / float(N)))
+	# One smoothing pass so a single noisy sample does not spike the outline.
+	var sm: Array[float] = []
+	for i in range(N):
+		sm.append((radii[(i + N - 1) % N] + radii[i] * 2.0 + radii[(i + 1) % N]) * 0.25 + 0.55)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c3 := Vector3(centre.x, water_y, centre.z)
+	for i in range(N):
+		var j: int = (i + 1) % N
+		var a0: float = TAU * float(i) / float(N)
+		var a1: float = TAU * float(j) / float(N)
+		var p0 := Vector3(centre.x + cos(a0) * sm[i], water_y, centre.z + sin(a0) * sm[i])
+		var p1 := Vector3(centre.x + cos(a1) * sm[j], water_y, centre.z + sin(a1) * sm[j])
+		for pt in [c3, p1, p0]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(pt.x, pt.z) * 0.08)
+			st.add_vertex(pt)
+	var mat: ShaderMaterial = base_mat.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("depth_fade_dist", 1.3)
+	# Pebble beach ring around the shoreline (same material as the river beds): wet pebbles at the
+	# waterline, sandy gravel out to ~3.4 m, dithered into the ground.
+	var bst := SurfaceTool.new()
+	bst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const BROWS: int = 4
+	for i in range(N):
+		var j: int = (i + 1) % N
+		var a0: float = TAU * float(i) / float(N)
+		var a1: float = TAU * float(j) / float(N)
+		for r in range(BROWS - 1):
+			var f0: float = float(r) / float(BROWS - 1)
+			var f1: float = float(r + 1) / float(BROWS - 1)
+			var d0: float = lerpf(-0.9, 3.6, f0)
+			var d1: float = lerpf(-0.9, 3.6, f1)
+			var q: Array = []
+			for cc in [[a0, sm[i] + d0, f0], [a1, sm[j] + d0, f0], [a1, sm[j] + d1, f1], [a0, sm[i] + d1, f1]]:
+				var px: float = centre.x + cos(cc[0]) * cc[1]
+				var pz: float = centre.z + sin(cc[0]) * cc[1]
+				q.append([Vector3(px, maxf(get_terrain_height(px, pz), water_y - 0.15) + 0.06, pz), cc[2]])
+			for idx in [0, 2, 1, 0, 3, 2]:
+				bst.set_color(Color(q[idx][1], 1.0, 0.0))
+				bst.add_vertex(q[idx][0])
+	var beach := MeshInstance3D.new()
+	beach.name = "PondBeach"
+	beach.mesh = bst.commit()
+	beach.material_override = _make_riverbed_material()
+	beach.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(beach)
+	var mi := MeshInstance3D.new()
+	mi.name = "PondWater"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 func _build_pond(poi: POISystem.POI) -> void:
 	var pos: Vector3 = poi.position
 	var sz: Vector2 = poi.size
@@ -3577,15 +4283,31 @@ func _build_pond(poi: POISystem.POI) -> void:
 	water_mat.shader = load("res://scenes/levels/water_toon.gdshader")
 	water_mat.set_shader_parameter("water_color", COLOR_WATER)
 	water.material_override = water_mat
-	water.position = pos + Vector3(0, -0.05, 0)
-	add_child(water)
+	# The oasis is a basin whose un-carved floor is the same on every seed (swell fades out in it):
+	# P1_BASE_Y - P1_OASIS_DIP. The sheet rides 1 m above that floor (the bank reaches it ~10 m
+	# out). It must NOT follow pos.y: the rivers carve the centre below the basin, and a sheet
+	# at carved level would sit under the ground — an oasis with no water.
+	var water_y: float = pos.y - 0.05
+	if poi.is_oasis and lab_poi_focus == "":
+		water_y = _oasis_water_y()
+	water.position = Vector3(pos.x, water_y, pos.z)
+	var organic_oasis: bool = poi.is_oasis and lab_poi_focus == ""
+	if organic_oasis:
+		# 2026-11-28 (Joan: the oasis looked like a layer pasted on top): no more flat disc with a
+		# ring of rocks. The sheet follows the REAL shoreline (where the basin floor reaches the
+		# water level, solved per angle), is slightly tucked under the bank and fades out by
+		# depth, so the water meets the ground instead of sitting on it.
+		water.free()
+		_build_oasis_water(pos, water_y, water_mat)
+	else:
+		add_child(water)
 
-	for i in range(8):
+	for i in range(0 if organic_oasis else 8):
 		var angle: float = float(i) * TAU / 8.0
 		var br: float = sz.x * 0.4 + 0.5
 		# Round-A #1: pond border rocks use cave material (natural stone, not flat gray)
 		_add_cave_csg_box("PondRock%d" % i,
-			pos + Vector3(cos(angle) * br, 0.25, sin(angle) * br),
+			Vector3(pos.x + cos(angle) * br, water_y + 0.3, pos.z + sin(angle) * br),
 			Vector3(_rng.randf_range(0.6, 1.2), 0.5, _rng.randf_range(0.6, 1.2)),
 			COLOR_ROCK, true)
 
@@ -3602,7 +4324,7 @@ func _build_pond(poi: POISystem.POI) -> void:
 			if _rng.randf() > 0.35:
 				continue
 			var angle: float = float(i) * TAU / 8.0 + _rng.randf_range(-0.2, 0.2)
-			var br: float = sz.x * 0.4 + _rng.randf_range(-0.2, 0.3)
+			var br: float = (_oasis_shore_radius(pos, water_y, angle) if organic_oasis else sz.x * 0.4) + _rng.randf_range(-0.2, 0.3)
 			var rx: float = pos.x + cos(angle) * br
 			var rz: float = pos.z + sin(angle) * br
 			var s: float = _rng.randf_range(0.5, 0.9)
@@ -3722,7 +4444,7 @@ func _scatter_stream_banks() -> void:
 				var pz: float = cz_s + perp_z * dist_from_center * side
 
 				# Guard: must still be within the playable area
-				if not _is_inside_border(Vector3(px, 0.0, pz)):
+				if not _is_inside_border(Vector3(px, 0.0, pz)) or _in_oasis_basin(px, pz):
 					_rng.randf()   # item roll
 					_rng.randf_range(0.0, TAU)  # rot_y
 					_rng.randf()   # scale draw
@@ -3848,7 +4570,7 @@ func _build_stream_beds() -> void:
 		var poly: Array = _stream_polylines[si]
 		if poly.size() < 2:
 			continue
-		var is_dry: bool = (si == 2)
+		var is_dry: bool = (si == DRY_STREAM_INDEX)
 
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -3868,6 +4590,7 @@ func _build_stream_beds() -> void:
 
 		# Cross-section rows per densified point, joined into quads.
 		var prev_row: Array = []
+		var prev_lat: Array = []
 		for pi in range(line.size()):
 			var c2: Vector2 = line[pi] as Vector2
 			# Perpendicular from the neighbouring segment direction.
@@ -3879,40 +4602,36 @@ func _build_stream_beds() -> void:
 			# widens with the carve instead of drawing a constant strip.
 			var bed_hw: float = _stream_hw_at(c2.x, c2.y) * 0.92
 			var row: Array = []
+			var row_lat: Array = []
 			for ci in range(BED_COLS):
 				var t: float = (float(ci) / float(BED_COLS - 1)) * 2.0 - 1.0
+				row_lat.append(absf(t))
 				var wx: float = c2.x + perp.x * t * bed_hw
 				var wz: float = c2.y + perp.y * t * bed_hw
 				row.append(Vector3(wx, get_render_surface_height(wx, wz) + BED_LIFT, wz))
-			if pi > 0:
+			if pi > 0 and not _in_oasis_basin(c2.x, c2.y):   # the pond replaces the river's last stretch
 				for ci in range(BED_COLS - 1):
 					var a: Vector3 = prev_row[ci]
 					var b: Vector3 = prev_row[ci + 1]
 					var c: Vector3 = row[ci]
 					var d: Vector3 = row[ci + 1]
-					st.set_uv(Vector2(a.x, a.z) / GRAVEL_TILE); st.add_vertex(a)
-					st.set_uv(Vector2(b.x, b.z) / GRAVEL_TILE); st.add_vertex(b)
-					st.set_uv(Vector2(d.x, d.z) / GRAVEL_TILE); st.add_vertex(d)
-					st.set_uv(Vector2(a.x, a.z) / GRAVEL_TILE); st.add_vertex(a)
-					st.set_uv(Vector2(d.x, d.z) / GRAVEL_TILE); st.add_vertex(d)
-					st.set_uv(Vector2(c.x, c.z) / GRAVEL_TILE); st.add_vertex(c)
+					var la: Color = Color(prev_lat[ci], 0.0, 0.0)
+					var lb: Color = Color(prev_lat[ci + 1], 0.0, 0.0)
+					var lc: Color = Color(row_lat[ci], 0.0, 0.0)
+					var ld: Color = Color(row_lat[ci + 1], 0.0, 0.0)
+					st.set_color(la); st.set_uv(Vector2(a.x, a.z) / GRAVEL_TILE); st.add_vertex(a)
+					st.set_color(lb); st.set_uv(Vector2(b.x, b.z) / GRAVEL_TILE); st.add_vertex(b)
+					st.set_color(ld); st.set_uv(Vector2(d.x, d.z) / GRAVEL_TILE); st.add_vertex(d)
+					st.set_color(la); st.set_uv(Vector2(a.x, a.z) / GRAVEL_TILE); st.add_vertex(a)
+					st.set_color(ld); st.set_uv(Vector2(d.x, d.z) / GRAVEL_TILE); st.add_vertex(d)
+					st.set_color(lc); st.set_uv(Vector2(c.x, c.z) / GRAVEL_TILE); st.add_vertex(c)
 			prev_row = row
+			prev_lat = row_lat
 
 		st.generate_normals()
-		var bed_mat := StandardMaterial3D.new()
-		bed_mat.albedo_texture = load(GRAVEL_ALBEDO)
-		bed_mat.normal_enabled = true
-		bed_mat.normal_texture = load(GRAVEL_NORMAL)
-		bed_mat.normal_scale = 0.8
-		bed_mat.roughness = 0.95
-		# The strip's winding depends on stream direction — half the beds faced
-		# DOWN and were backface-culled from every view (2026-08-31 capture:
-		# "3 gravel beds built", zero visible). Draped ground needs both sides.
-		bed_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		# Submerged sediment reads darker and cooler than a dry wash — round 3
-		# read as a sand ROAD with the pale tint.
-		bed_mat.albedo_color = Color(0.55, 0.54, 0.50) if not is_dry else Color(0.82, 0.78, 0.70)
-
+		var bed_mat: ShaderMaterial = _make_riverbed_material()
+		if is_dry:
+			bed_mat = bed_mat.duplicate() as ShaderMaterial
 		var bed_mi := MeshInstance3D.new()
 		bed_mi.name = "StreamBed%d" % si
 		bed_mi.mesh = st.commit()
@@ -3989,6 +4708,10 @@ func _build_stream_bank_profiles() -> void:
 				continue
 			if not _is_inside_border(Vector3(mid.x, 0.0, mid.y)):
 				continue
+			# Inside the oasis basin the river has already become the pond: bank gravel/boulders
+			# there paved the pond over (seen from above, 2026-11-28).
+			if _in_oasis_basin(mid.x, mid.y):
+				continue
 			var d2: Vector2 = b2 - a2
 			var dl: float = maxf(d2.length(), 0.0001)
 			var perp := Vector2(-d2.y / dl, d2.x / dl)
@@ -4022,17 +4745,7 @@ func _build_stream_bank_profiles() -> void:
 
 		if strip_quads > 0:
 			st.generate_normals()
-			var mat := StandardMaterial3D.new()
-			mat.albedo_texture = load(GRAVEL_ALBEDO)
-			mat.normal_enabled = true
-			mat.normal_texture = load(GRAVEL_NORMAL)
-			mat.normal_scale = 0.8
-			mat.roughness = 0.95
-			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			# Entry bar: barely lighter than the submerged bed. Anything paler
-			# reads as sand, and the bar is wide enough to set the channel's
-			# whole tone from the air (round-3 lesson, twice).
-			mat.albedo_color = Color(0.58, 0.56, 0.51)
+			var mat: ShaderMaterial = _make_riverbed_material()
 			var mi := MeshInstance3D.new()
 			mi.name = "BankGravel%d" % si
 			mi.mesh = st.commit()
@@ -4073,12 +4786,14 @@ func _bank_gravel_wedge(st: SurfaceTool, a2: Vector2, b2: Vector2, perp: Vector2
 			var b: Vector3 = rows[r][ci + 1]
 			var c: Vector3 = rows[r + 1][ci]
 			var d: Vector3 = rows[r + 1][ci + 1]
-			st.set_uv(Vector2(a.x, a.z) / tile); st.add_vertex(a)
-			st.set_uv(Vector2(b.x, b.z) / tile); st.add_vertex(b)
-			st.set_uv(Vector2(d.x, d.z) / tile); st.add_vertex(d)
-			st.set_uv(Vector2(a.x, a.z) / tile); st.add_vertex(a)
-			st.set_uv(Vector2(d.x, d.z) / tile); st.add_vertex(d)
-			st.set_uv(Vector2(c.x, c.z) / tile); st.add_vertex(c)
+			var l0: Color = Color(float(ci) / float(COLS - 1), 1.0, 0.0)
+			var l1: Color = Color(float(ci + 1) / float(COLS - 1), 1.0, 0.0)
+			st.set_color(l0); st.set_uv(Vector2(a.x, a.z) / tile); st.add_vertex(a)
+			st.set_color(l1); st.set_uv(Vector2(b.x, b.z) / tile); st.add_vertex(b)
+			st.set_color(l1); st.set_uv(Vector2(d.x, d.z) / tile); st.add_vertex(d)
+			st.set_color(l0); st.set_uv(Vector2(a.x, a.z) / tile); st.add_vertex(a)
+			st.set_color(l1); st.set_uv(Vector2(d.x, d.z) / tile); st.add_vertex(d)
+			st.set_color(l0); st.set_uv(Vector2(c.x, c.z) / tile); st.add_vertex(c)
 	return (COLS - 1) * 2
 
 
@@ -4237,7 +4952,7 @@ func _scatter_stream_trees() -> void:
 	const TREE_CHANCE: float = 0.45
 
 	for si in range(_stream_polylines.size()):
-		if si == 2:
+		if si == DRY_STREAM_INDEX:
 			continue   # the dry wash lost its water — its trees died with it
 		var poly: Array = _stream_polylines[si]
 		for pi in range(poly.size() - 1):
@@ -4254,12 +4969,12 @@ func _scatter_stream_trees() -> void:
 					if _rng.randf() > TREE_CHANCE:
 						continue
 					var t_seg: float = _rng.randf()
-					var lat: float = side * _rng.randf_range(5.5, 7.5)
+					var lat: float = side * (_stream_hw_at(lerpf(a2.x, b2.x, 0.5), lerpf(a2.y, b2.y, 0.5)) + _rng.randf_range(4.8, 6.8))
 					var px: float = lerpf(a2.x, b2.x, t_seg) + perp.x * lat
 					var pz: float = lerpf(a2.y, b2.y, t_seg) + perp.y * lat
 					if Vector2(px, pz).length() < spawn_safe_r:
 						continue
-					if not _is_inside_border(Vector3(px, 0.0, pz)):
+					if not _is_inside_border(Vector3(px, 0.0, pz)) or _in_water_zone(px, pz, 4.5):
 						continue
 					var scene: PackedScene = POOL_TREES[_rng.randi() % POOL_TREES.size()]
 					var inst: Node3D = scene.instantiate() as Node3D
@@ -4270,11 +4985,32 @@ func _scatter_stream_trees() -> void:
 						Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3(s, s, s)),
 						Vector3(px, get_render_surface_height(px, pz) - 0.05, pz)
 					)
-					_detail_apply_geo_flags(inst, 120.0)
+					_detail_apply_geo_flags(inst, 140.0)
 					container.add_child(inst)
+					_register_far_tree(scene, inst, inst.position, s)
 
 	_rng.state = rng_state_trees
 	print("[StreamBankTrees] %d riparian trees placed" % container.get_child_count())
+
+
+## Every river is born in a waterfall on the wall (p1_generacion.md §3.4). Placeholder sheet of
+## water against the wall face at each spring, 22 m tall; the cascade art is a later job.
+const WATERFALL_HEIGHT: float = 22.0
+func _build_waterfalls() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scenes/levels/water_toon.gdshader")
+	mat.set_shader_parameter("water_color", COLOR_WATER)
+	for si in range(_stream_polylines.size()):
+		var p0: Vector2 = (_stream_polylines[si] as Array)[0]
+		var a: float = atan2(p0.y, p0.x)
+		var edge: Vector2 = Vector2(cos(a), sin(a)) * (_wall_radius_at(a) - 1.0)
+		var sheet := CSGBox3D.new()
+		sheet.name = "Waterfall%d" % si
+		sheet.size = Vector3(0.6, WATERFALL_HEIGHT, 6.0)   # thin along the radius, 6 m across the wall
+		sheet.material_override = mat
+		sheet.rotation.y = -a
+		sheet.position = Vector3(edge.x, get_terrain_height(edge.x, edge.y) + WATERFALL_HEIGHT * 0.5 - 1.0, edge.y)
+		add_child(sheet)
 
 
 func _build_stream_ribbons() -> void:
@@ -4289,7 +5025,7 @@ func _build_stream_ribbons() -> void:
 		if poly.size() < 2:
 			continue
 
-		var is_dry: bool = (si == 2)   # stream 2 = dry watercourse
+		var is_dry: bool = (si == DRY_STREAM_INDEX)
 
 		if not is_dry:
 			# ── Water ribbon — flat quad mesh along the polyline ──────────────────
@@ -4327,7 +5063,7 @@ func _build_stream_ribbons() -> void:
 				# falls, so the ribbon is a continuous descending sheet.
 				var ay: float = _stream_water_y_at(ax, az)
 				var by_: float = _stream_water_y_at(bx, bz)
-				if ay == -INF or by_ == -INF:
+				if ay == -INF or by_ == -INF or _in_oasis_basin(ax, az):
 					continue
 
 				# Segment direction + perpendicular (xz plane)
@@ -4469,7 +5205,7 @@ func _build_stream_ribbons() -> void:
 			# Restore RNG — enemy placement unchanged
 			_rng.state = rng_state_pebble
 
-	print("[StreamRibbons] %d streams built (%d wet, 1 dry)" % [_stream_polylines.size(), _stream_polylines.size() - 1])
+	print("[StreamRibbons] %d streams built (all wet, all end in the oasis)" % _stream_polylines.size())
 
 
 ## river_pack wiring (2026-07-27) — In-channel rocks.
@@ -4537,7 +5273,7 @@ func _scatter_stream_channel_rocks() -> void:
 		var poly: Array = _stream_polylines[si]
 		if poly.size() < 2:
 			continue
-		var is_dry: bool = (si == 2)
+		var is_dry: bool = (si == DRY_STREAM_INDEX)
 
 		for pi in range(poly.size() - 1):
 			var a2: Vector2 = poly[pi] as Vector2
@@ -4569,7 +5305,7 @@ func _scatter_stream_channel_rocks() -> void:
 				var px: float = cx_s + perp_x * lat
 				var pz: float = cz_s + perp_z * lat
 
-				if not _is_inside_border(Vector3(px, 0.0, pz)):
+				if not _is_inside_border(Vector3(px, 0.0, pz)) or _in_oasis_basin(px, pz):
 					continue
 
 				# Settle into the streambed — small sink so the rock reads as sitting IN
@@ -4653,8 +5389,8 @@ func _scatter_stream_reeds() -> void:
 	container.name = "StreamReeds"
 	add_child(container)
 
-	const REED_SPACING_TARGET: float = 10.0   # ~1.5 candidates per 15m of stream
-	const CLUMP_SPAWN_CHANCE: float = 0.55    # occasional, not continuous fringe
+	const REED_SPACING_TARGET: float = 6.0    # round 2: denser (was 10)
+	const CLUMP_SPAWN_CHANCE: float = 0.85   # round 2: wet banks are reed-lined (was 0.55)
 
 	var flat_radius: float = FLAT_RADIUS_BASE * _scale
 	var spawn_safe_r: float = flat_radius + STREAM_HALF_WIDTH
@@ -4662,7 +5398,7 @@ func _scatter_stream_reeds() -> void:
 	var rng_state_reeds: int = _rng.state
 
 	for si in range(_stream_polylines.size()):
-		if si == 2:   # dry channel — no waterline to root reeds in
+		if si == DRY_STREAM_INDEX:   # dry channel — no waterline to root reeds in
 			continue
 		var poly: Array = _stream_polylines[si]
 		if poly.size() < 2:
@@ -4697,17 +5433,17 @@ func _scatter_stream_reeds() -> void:
 					continue
 
 				var side: float = 1.0 if _rng.randf() > 0.5 else -1.0
-				var clump_count: int = _rng.randi_range(1, 3)
+				var clump_count: int = _rng.randi_range(2, 4)
 				for _cp in range(clump_count):
 					# Waterline band: from inside the visible water ribbon (ribbon_hw is
 					# STREAM_HALF_WIDTH*0.65 in _build_stream_ribbons) out to the channel
 					# rim — "in shallow water or touching it", never out on the dry bank.
-					var dist_from_center: float = _rng.randf_range(STREAM_HALF_WIDTH * 0.5, STREAM_HALF_WIDTH * 0.98)
+					var dist_from_center: float = _rng.randf_range(STREAM_HALF_WIDTH * 0.5, STREAM_HALF_WIDTH * 1.45)
 					var jitter_along: float = _rng.randf_range(-0.6, 0.6)
 					var px: float = cx_s + perp_x * dist_from_center * side + dir_x * jitter_along
 					var pz: float = cz_s + perp_z * dist_from_center * side + dir_z * jitter_along
 
-					if not _is_inside_border(Vector3(px, 0.0, pz)):
+					if not _is_inside_border(Vector3(px, 0.0, pz)) or _in_oasis_basin(px, pz):
 						continue
 
 					var terrain_y: float = get_terrain_height(px, pz)
@@ -4751,7 +5487,7 @@ const POOL_TREES: Array[PackedScene] = [
 	# every material, so they were one species in four shapes, and `young` was a
 	# stage filed as a species.
 	# Slot count = relative frequency; heights are BUILT metres, solved by the
-	# builder rather than predicted, and capped under TERRAIN_MAX_HEIGHT so the
+	# builder rather than predicted, and capped under the old 16 m hill height so the
 	# hills keep deciding what the player can see.
 	# prairie_young_01 x2 — regeneration under the canopy
 	preload("res://assets/art/piso1_pradera/vegetation/tree_pack/env_tree_prairie_young_01.glb"),
@@ -5142,6 +5878,68 @@ func _niche_fit(bounds: Array, value: float) -> float:
 	var dist: float = (lo - value) if value < lo else (value - hi)
 	return clampf(1.0 - dist / span, 0.0, 1.0)
 
+# ── Micro-biomes (2026-11-28, Joan: species variety by micro-biome) ───────────────────────────
+# Every species below already exists in the repo (tree_pack, bush_pack, flower_pack, grass_pack,
+# river_pack). The table only re-weights them per micro-biome - nothing is invented. Weights are
+# multipliers on the niche weight in _pick_flora_for_point(); missing key = 1.0.
+# MISSING (reported, not faked): willow / alder (weeping riparian trees), palm (oasis), thorn
+# acacia / juniper (dry scrub), cattail, ferns. shade_* broadleaf + the rust autumn trees stand in
+# for the riparian canopy; flowering/round/large shrubs for the oasis understory.
+const MICRO_OASIS_R: float = 60.0
+const MICRO_RIPARIAN_R: float = 26.0
+const MICRO_DRY_THRESHOLD: float = 0.42
+const MICRO_BIOME_AFFINITY: Dictionary = {
+	"dry": {
+		"env_tree_dry_young_01.glb": 4.0, "env_tree_dry_mature_01.glb": 4.0, "env_tree_dry_mature_02.glb": 4.0,
+		"env_tree_prairie_mature_01.glb": 0.35, "env_tree_prairie_mature_02.glb": 0.35, "env_tree_prairie_mature_03.glb": 0.3,
+		"env_tree_prairie_young_01.glb": 0.3, "env_tree_prairie_young_02.glb": 0.3,
+		"env_tree_prairie_old_01.glb": 0.15, "env_tree_prairie_old_02.glb": 0.1,
+		"env_tree_shade_young_01.glb": 0.05, "env_tree_shade_mature_01.glb": 0.05, "env_tree_shade_mature_02.glb": 0.05,
+		"env_tree_autumn_mature_01.glb": 0.5, "env_tree_autumn_mature_02.glb": 0.4, "env_tree_autumn_old_01.glb": 0.3,
+		"env_bush_dry_01.glb": 4.0, "env_bush_low_01.glb": 2.5, "env_bush_flowering_01.glb": 1.5,
+		"env_bush_round_01.glb": 0.15, "env_bush_large_01.glb": 0.1,
+		"env_grass_sparse_dry_01.glb": 4.0, "env_grass_windswept_01.glb": 2.0, "env_flower_yellow_clover_01.glb": 2.0,
+		"env_flower_bicolor_mix_01.glb": 2.0, "env_grass_lawn_dense_01.glb": 0.4, "env_grass_wispy_seedhead_01.glb": 0.5,
+		"env_flower_pale_glow_01.glb": 0.03, "env_flower_tall_stalk_01.glb": 0.03, "env_flower_violet_cluster_01.glb": 0.2,
+		"env_flower_white_star_01.glb": 0.2, "env_grass_broad_clump_01.glb": 0.6,
+	},
+	"riparian": {
+		"env_tree_shade_mature_01.glb": 3.0, "env_tree_shade_mature_02.glb": 3.0, "env_tree_shade_young_01.glb": 2.0,
+		"env_tree_prairie_mature_03.glb": 2.0, "env_tree_autumn_mature_02.glb": 1.2, "env_tree_prairie_young_01.glb": 1.0,
+		"env_tree_dry_young_01.glb": 0.03, "env_tree_dry_mature_01.glb": 0.03, "env_tree_dry_mature_02.glb": 0.03,
+		"env_tree_prairie_old_02.glb": 0.5,
+		"env_bush_round_01.glb": 3.0, "env_bush_large_01.glb": 3.0, "env_bush_flowering_01.glb": 1.0,
+		"env_bush_low_01.glb": 0.4, "env_bush_dry_01.glb": 0.03,
+		"env_grass_wispy_seedhead_01.glb": 3.0, "env_flower_tall_stalk_01.glb": 4.0, "env_flower_pale_glow_01.glb": 2.0,
+		"env_grass_broad_clump_01.glb": 1.5, "env_grass_sparse_dry_01.glb": 0.03, "env_flower_yellow_clover_01.glb": 0.2,
+		"env_flower_bicolor_mix_01.glb": 0.2, "env_grass_windswept_01.glb": 0.5,
+	},
+	"oasis": {
+		"env_tree_prairie_old_01.glb": 3.0, "env_tree_prairie_old_02.glb": 3.0, "env_tree_prairie_mature_03.glb": 2.0,
+		"env_tree_autumn_old_01.glb": 2.5, "env_tree_autumn_mature_01.glb": 1.5, "env_tree_shade_mature_01.glb": 1.5,
+		"env_tree_shade_mature_02.glb": 1.5, "env_tree_dry_young_01.glb": 0.0, "env_tree_dry_mature_01.glb": 0.0,
+		"env_tree_dry_mature_02.glb": 0.0, "env_tree_prairie_young_01.glb": 0.5, "env_tree_prairie_young_02.glb": 0.5,
+		"env_bush_flowering_01.glb": 3.0, "env_bush_round_01.glb": 2.0, "env_bush_large_01.glb": 2.0,
+		"env_bush_dry_01.glb": 0.0, "env_bush_low_01.glb": 0.3,
+		"env_flower_violet_cluster_01.glb": 3.0, "env_flower_white_star_01.glb": 3.0, "env_flower_pale_glow_01.glb": 3.0,
+		"env_flower_tall_stalk_01.glb": 2.0, "env_grass_wildflower_mix_01.glb": 2.0, "env_grass_lawn_dense_01.glb": 1.5,
+		"env_grass_sparse_dry_01.glb": 0.0, "env_flower_yellow_clover_01.glb": 0.1, "env_flower_bicolor_mix_01.glb": 0.1,
+	},
+}
+
+## "oasis" | "riparian" | "dry" | "prairie" (the default open ground, weights untouched).
+func _micro_biome_at(x: float, z: float) -> String:
+	if _p1.get("oasis") != null:
+		var o: Vector2 = _p1["oasis"]
+		if Vector2(x - o.x, z - o.y).length() < MICRO_OASIS_R:
+			return "oasis"
+	if not _stream_polylines.is_empty() and sqrt(float(_dist_sq_to_streams(x, z)[0])) < MICRO_RIPARIAN_R:
+		return "riparian"
+	if _dryness_at(x, z) > MICRO_DRY_THRESHOLD:
+		return "dry"
+	return "prairie"
+
+
 ## Picks one scene from `pool` weighted by how well its FLORA_NICHES humidity/shade
 ## range matches (x, z). Un-registered entries (e.g. POOL_ROCKS) get a neutral
 ## weight, so calling this on a pool with no niche data is equivalent to the old
@@ -5161,6 +5959,7 @@ func _pick_flora_for_point(pool: Array, x: float, z: float, pois: Array) -> Pack
 		return pool[0]
 	var humidity: float = _humidity_at(x, z, pois)
 	var shade: float = _shade_at(x, z)
+	var biome_aff: Dictionary = MICRO_BIOME_AFFINITY.get(_micro_biome_at(x, z), {})
 	var weights: Array[float] = []
 	var total: float = 0.0
 	for scene in pool:
@@ -5169,6 +5968,9 @@ func _pick_flora_for_point(pool: Array, x: float, z: float, pois: Array) -> Pack
 		if niche != null:
 			w = _niche_fit(niche["humidity"], humidity) * _niche_fit(niche["shade"], shade)
 			w = maxf(w, 0.05)   # never fully zero out a species — keeps variety
+		# Micro-biome affinity decides on top of the niche (a 0.0 entry bans the species there).
+		if not biome_aff.is_empty():
+			w *= float(biome_aff.get((scene as PackedScene).resource_path.get_file(), 1.0))
 		weights.append(w)
 		total += w
 	if total <= 0.0:
@@ -5786,7 +6588,11 @@ func _generate_vegetation(pois: Array) -> void:
 	# scatter came out ~41% thinner than it had been tuned to be. Exactly the cost
 	# the grass carpet had already been fixed for in that same commit; these three
 	# were missed. _area_count() ties them to the map the way the carpet is tied.
-	_scatter_pool(POOL_TREES, _area_count(TREE_COUNT * 0.7), pois, 18.0, 0.8, 1.6, container, "trunk")
+	# Trees come in FOREST PATCHES (_forest_at), with only a few lone ones in the open prairie —
+	# the old uniform 70% spread is what made the floor read as evenly peppered, not as clearings
+	# and woods (p1_generacion.md §3.5).
+	_scatter_forest_patches(pois, container)
+	_scatter_pool(POOL_TREES, _area_count(TREE_COUNT * 0.15), pois, 18.0, 0.8, 1.6, container, "trunk")
 	_scatter_pool(POOL_ROCKS, _area_count(ROCK_COUNT * 0.45), pois, 12.0, 0.5, 2.0, container, "rock")
 	_scatter_pool(POOL_BUSHES, _area_count(ROCK_COUNT * 0.4), pois, 9.0, 0.6, 1.6, container)
 	# Ground flora goes down as single-species MASSES, not as independent points.
@@ -5816,6 +6622,214 @@ func _generate_vegetation(pois: Array) -> void:
 	_scatter_outcrop_rocks(pois, container)
 	_rng.state = rng_state_oc
 
+	# ── 6. Micro-biome belts (riparian / oasis / dry scrub) — own species sets, see
+	# MICRO_BIOME_AFFINITY. RNG save/restore keeps enemy placement stable.
+	var rng_state_mb: int = _rng.state
+	_scatter_biome_belts(pois, container)
+	_rng.state = rng_state_mb
+
+## Extra planting that gives each micro-biome its own character. Species come from the same pools
+## (so only existing assets), chosen through _pick_flora_for_point() which applies the biome table.
+##   riparian: denser shrubs + riverside broadleaf trees along every live river
+##   oasis:    a lush ring - big old trees, flowering shrubs, flower masses
+##   dry:      sparse hardy trees + scrub + dry grass, smaller scale
+func _scatter_biome_belts(pois: Array, parent: Node3D) -> void:
+	# Riparian
+	for si in range(_stream_polylines.size()):
+		if si == DRY_STREAM_INDEX:
+			continue
+		var poly: Array = _stream_polylines[si]
+		for pi in range(poly.size() - 1):
+			var a2: Vector2 = poly[pi] as Vector2
+			var b2: Vector2 = poly[pi + 1] as Vector2
+			var seg: float = a2.distance_to(b2)
+			if seg < 0.01:
+				continue
+			var perp := Vector2(-(b2 - a2).y, (b2 - a2).x) / seg
+			for _k in range(int(seg / 5.0)):
+				var t: float = _rng.randf()
+				var lat: float = (1.0 if _rng.randf() < 0.5 else -1.0) * _rng.randf_range(STREAM_HALF_WIDTH + 1.2, 20.0)
+				var c: Vector2 = a2.lerp(b2, t) + perp * lat
+				var pos := Vector3(c.x, 0.0, c.y)
+				if not _is_open_ground(pos, pois, 4.0):
+					continue
+				pos.y = get_terrain_height(pos.x, pos.z)
+				# Wet flora on the banks (round 2): lush grass / flower masses hugging the water.
+				if _rng.randf() < 0.55:
+					var wf: PackedScene = _pick_flora_for_point(POOL_GROUND, pos.x, pos.z, pois)
+					if wf != null:
+						for _m in range(_rng.randi_range(4, 8)):
+							var wp := pos + Vector3(_rng.randf_range(-1.6, 1.6), 0.0, _rng.randf_range(-1.6, 1.6))
+							if _in_water_zone(wp.x, wp.z, 0.6):
+								continue
+							wp.y = get_terrain_height(wp.x, wp.z)
+							_place_instance([wf], wp, 0.9, 1.9, parent)
+				if _rng.randf() < 0.68:
+					var sh: PackedScene = _pick_flora_for_point(POOL_BUSHES, pos.x, pos.z, pois)
+					if sh != null:
+						_place_instance([sh], pos, 0.7, 1.7, parent)
+				else:
+					var tr: PackedScene = _pick_flora_for_point(POOL_TREES, pos.x, pos.z, pois)
+					if tr != null:
+						_place_instance([tr], pos, 0.9, 1.5, parent, "trunk")
+	# Oasis
+	if _p1.get("oasis") != null:
+		var o: Vector2 = _p1["oasis"]
+		for _k in range(110):
+			var ang: float = _rng.randf() * TAU
+			var rr: float = _rng.randf_range(8.0, MICRO_OASIS_R - 4.0)
+			var pos := Vector3(o.x + cos(ang) * rr, 0.0, o.y + sin(ang) * rr)
+			if not _is_open_ground(pos, pois, 4.0):
+				continue
+			pos.y = get_terrain_height(pos.x, pos.z)
+			var roll: float = _rng.randf()
+			if rr < 17.0 and roll < 0.68:
+				roll = 0.9   # keep the shoreline open: flowers/grass only, trees stand back
+			if roll < 0.38:
+				var tr2: PackedScene = _pick_flora_for_point(POOL_TREES, pos.x, pos.z, pois)
+				if tr2 != null:
+					_place_instance([tr2], pos, 1.0, 1.9, parent, "trunk")
+			elif roll < 0.68:
+				var sh2: PackedScene = _pick_flora_for_point(POOL_BUSHES, pos.x, pos.z, pois)
+				if sh2 != null:
+					_place_instance([sh2], pos, 0.8, 1.8, parent)
+			else:
+				var fl: PackedScene = _pick_flora_for_point(POOL_GROUND, pos.x, pos.z, pois)
+				if fl != null:
+					for _m in range(_rng.randi_range(4, 8)):
+						var fp := pos + Vector3(_rng.randf_range(-2.5, 2.5), 0.0, _rng.randf_range(-2.5, 2.5))
+						if _in_water_zone(fp.x, fp.z):
+							continue
+						fp.y = get_terrain_height(fp.x, fp.z)
+						_place_instance([fl], fp, 0.8, 1.6, parent)
+	# Dry prairie: sparse hardy trees + scrub
+	var dry_placed: int = 0
+	var dry_cap: int = _area_count(110.0)
+	for _t in range(dry_cap * 8):
+		if dry_placed >= dry_cap:
+			break
+		var pos: Vector3 = _random_open_pos(pois, 10.0)
+		if pos == Vector3.INF or _micro_biome_at(pos.x, pos.z) != "dry":
+			continue
+		pos.y = get_terrain_height(pos.x, pos.z)
+		var roll2: float = _rng.randf()
+		if roll2 < 0.3:
+			var tr3: PackedScene = _pick_flora_for_point(POOL_TREES, pos.x, pos.z, pois)
+			if tr3 != null:
+				_place_instance([tr3], pos, 0.7, 1.2, parent, "trunk")
+		elif roll2 < 0.7:
+			var sh3: PackedScene = _pick_flora_for_point(POOL_BUSHES, pos.x, pos.z, pois)
+			if sh3 != null:
+				_place_instance([sh3], pos, 0.6, 1.3, parent)
+		else:
+			var gr: PackedScene = _pick_flora_for_point(POOL_GROUND, pos.x, pos.z, pois)
+			if gr != null:
+				_place_instance([gr], pos, 0.8, 1.5, parent)
+		dry_placed += 1
+
+
+# ── Far tree LOD (2026-11-28, round 2) ──────────────────────────────────────────────────────
+## Placed trees recorded by _register_far_tree(): [pos: Vector3, scene: PackedScene, scale: float].
+## The far version is a billboard BAKED FROM THE REAL TREE MESH (P1TreeImpostor), one texture per
+## species, so distance shows the same tree reduced - not a different blob.
+var _far_trees: Array = []
+var far_trees_done: bool = false
+signal far_trees_ready
+
+
+func _register_far_tree(scene: PackedScene, inst: Node3D, pos: Vector3, s: float) -> void:
+	if _node_height(inst) * s < 1.5:
+		return
+	_far_trees.append([pos, scene, s])
+
+
+## Async: bakes one impostor per species (3 frames each), then builds one billboard MultiMesh per
+## species. Does nothing without a renderer (headless tests), where _far_trees still holds the data.
+func _build_far_trees() -> void:
+	if _far_trees.is_empty() or DisplayServer.get_name() == "headless":
+		far_trees_done = true
+		return
+	var by_scene: Dictionary = {}
+	for e in _far_trees:
+		var sc: PackedScene = e[1]
+		if not by_scene.has(sc.resource_path):
+			by_scene[sc.resource_path] = []
+		by_scene[sc.resource_path].append(e)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	var vrng := RandomNumberGenerator.new()   # own RNG: must not shift the level's stream
+	vrng.seed = world_seed + 4242
+	var holder := Node3D.new()
+	holder.name = "FarTrees"
+	add_child(holder)
+	var made: int = 0
+	var keys: Array = by_scene.keys()
+	var first_scenes: Array = []
+	for key in keys:
+		first_scenes.append((by_scene[key] as Array)[0][1])
+	var bakes: Array = await P1TreeImpostor.bake_many(self, first_scenes)   # all species, same frames
+	for ki in range(keys.size()):
+		var key = keys[ki]
+		var list: Array = by_scene[key]
+		var baked: Dictionary = bakes[ki]
+		if baked.is_empty() or not is_instance_valid(holder):
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = quad
+		mm.instance_count = list.size()
+		var size: float = baked["size"]
+		var yoff: float = baked["yoff"]
+		for i in range(list.size()):
+			var e: Array = list[i]
+			var pos: Vector3 = e[0]
+			var s: float = e[2]
+			var basis := Basis.IDENTITY.scaled(Vector3(size * s, size * s, size * s))
+			mm.set_instance_transform(i, Transform3D(basis, pos + Vector3(0.0, yoff * s, 0.0)))
+			var v: float = vrng.randf_range(0.9, 1.08)
+			mm.set_instance_color(i, Color(v, v, v, 1.0))
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://scenes/levels/p1_far_tree.gdshader") as Shader
+		mat.set_shader_parameter("tex", baked["tex"])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Far_" + String(key).get_file().get_basename()
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mmi)
+		made += list.size()
+	print("[FarTrees] %d impostors (%d species baked from the real meshes)" % [made, holder.get_child_count()])
+	far_trees_done = true
+	far_trees_ready.emit()
+
+
+## Trees and undergrowth only where _forest_at() says forest; sampled uniformly by AREA so the
+## outer woods are as dense as the inner ones. Count is for the 600 m reference map.
+const FOREST_TREE_COUNT: float = 250.0
+func _scatter_forest_patches(pois: Array, parent: Node3D) -> void:
+	var want: int = _area_count(FOREST_TREE_COUNT)
+	var placed: int = 0
+	for _t in range(want * 60):
+		if placed >= want:
+			break
+		var a: float = _rng.randf() * TAU
+		var r: float = (_border_radius_base - 20.0 * _scale) * sqrt(_rng.randf())
+		var pos := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		if not _forest_at(pos.x, pos.z) or not _is_open_ground(pos, pois, 12.0):
+			continue
+		pos.y = get_terrain_height(pos.x, pos.z)
+		var tree: PackedScene = _pick_flora_for_point(POOL_TREES, pos.x, pos.z, pois)
+		if tree != null:
+			_place_instance([tree], pos, 0.8, 1.6, parent, "trunk")
+		placed += 1
+		if placed % 3 == 0:   # undergrowth under every third tree
+			var bp: Vector3 = pos + Vector3(_rng.randf_range(-3.0, 3.0), 0.0, _rng.randf_range(-3.0, 3.0))
+			if _is_open_ground(bp, pois, 12.0):
+				bp.y = get_terrain_height(bp.x, bp.z)
+				_place_instance(POOL_BUSHES, bp, 0.6, 1.6, parent)
+
+
 ## Esparce instancias en un anillo (inner_r..outer_r) alrededor de `center`.
 ## Es el placement temático: rodea un POI con su bioma característico.
 ## collider_kind: "" = none, "trunk" = CapsuleShape3D for trees, "rock" = BoxShape3D for rocks.
@@ -5839,7 +6853,7 @@ func _scatter_cluster(
 		# mapa a 780 m, 2026-08-07). Mismo tratamiento que ya reciben el pasto y
 		# _random_open_pos. El `continue` no desincroniza nada: es exactamente lo que
 		# hace la guarda de borde de arriba.
-		if _inside_entrance_footprint(pos.x, pos.z):
+		if _inside_entrance_footprint(pos.x, pos.z) or _in_water_zone(pos.x, pos.z):
 			continue
 		pos.y = get_terrain_height(pos.x, pos.z)
 		_place_instance(pool, pos, scale_min, scale_max, parent, collider_kind)
@@ -5895,7 +6909,7 @@ func _scatter_clumps(
 			# at the centre and the clump reads as a dot with a halo, not a patch.
 			var dist: float = sqrt(_rng.randf()) * radius
 			var p: Vector3 = seed_pos + Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
-			if not _is_inside_border(p) or _inside_entrance_footprint(p.x, p.z):
+			if not _is_inside_border(p) or _inside_entrance_footprint(p.x, p.z) or _in_water_zone(p.x, p.z):
 				continue
 			p.y = get_terrain_height(p.x, p.z)
 			_place_instance([species], p, scale_min, scale_max, parent)
@@ -6073,6 +7087,10 @@ func _place_instance(
 	pool: Array, pos: Vector3, scale_min: float, scale_max: float, parent: Node3D,
 	collider_kind: String = ""
 ) -> void:
+	# Last line of defence for trees: no trunk within the river's bank band (carved half-width + 4.5 m,
+	# i.e. past the gravel wedge) or in the oasis basin, whichever spawner asked.
+	if collider_kind == "trunk" and _in_water_zone(pos.x, pos.z, 4.5):
+		return
 	var scene: PackedScene = pool[_rng.randi() % pool.size()]
 	var inst: Node3D = scene.instantiate() as Node3D
 	if inst == null:
@@ -6099,7 +7117,7 @@ func _place_instance(
 	# Trees/giant-tree → 120m; rocks → 80m; bushes/ground → 60m.
 	var vis_r: float = 60.0
 	if collider_kind == "trunk":
-		vis_r = 120.0
+		vis_r = 140.0
 	elif collider_kind == "rock":
 		vis_r = 80.0
 	_scatter_apply_geo_flags(inst, vis_r)
@@ -6127,6 +7145,7 @@ func _place_instance(
 				# Record trunk base so understory mushrooms grow in tree shade (coherent
 				# fungi placement) — consumed by _scatter_understory_mushrooms().
 				_tree_positions.append(pos)
+				_register_far_tree(scene, inst, pos, s)
 			"rock":
 				# Convex hull from the rock's OWN mesh — follows the real silhouette
 				# (incl. tiered/stepped profiles) far better than an AABB box, while
@@ -6316,7 +7335,7 @@ func _mound_strip(st: SurfaceTool, xa: float, xb: float, za: float, zb: float,
 			var v01 := Vector3(ax, _mound_height(ax, bz, seam_x, mouth, notch_half), bz)
 			var v11 := Vector3(bx, _mound_height(bx, bz, seam_x, mouth, notch_half), bz)
 			for v in [v00, v10, v11, v00, v11, v01]:
-				st.set_color(_height_to_color(v.y))
+				st.set_color(_height_to_color_at(v.y, v.x, v.z))
 				st.set_uv(Vector2(v.x, v.z) * 0.22)   # misma escala UV que el terreno
 				st.add_vertex(v)
 
@@ -6368,26 +7387,35 @@ func _random_open_pos(pois: Array, min_distance_from_poi: float) -> Vector3:
 		var angle: float = _rng.randf() * TAU
 		var dist: float = _rng.randf_range(20.0 * _scale, _border_radius_base - 30.0 * _scale)
 		var candidate: Vector3 = Vector3(cos(angle) * dist, 0, sin(angle) * dist)
-		if not _is_inside_border(candidate):
-			continue
-		# La antesala es un rectángulo largo con un corredor pegado; el descarte por
-		# POI de abajo usa la caja de 30x30 del catálogo y deja crecer árboles sobre
-		# el tramo final de la trinchera. Descartar acá y no en _place_instance
-		# preserva la secuencia del RNG: "no encontré lugar" ya es un final previsto
-		# de esta función.
-		if _inside_entrance_footprint(candidate.x, candidate.z):
-			continue
-		var valid: bool = true
-		for poi in pois:
-			var p: POISystem.POI = poi as POISystem.POI
-			var poi_hw: float = p.size.x * 0.5 + min_distance_from_poi
-			var poi_hd: float = p.size.y * 0.5 + min_distance_from_poi
-			if abs(candidate.x - p.position.x) < poi_hw and abs(candidate.z - p.position.z) < poi_hd:
-				valid = false
-				break
-		if valid:
+		if _is_open_ground(candidate, pois, min_distance_from_poi):
 			return candidate
 	return Vector3.INF
+
+
+## Inside the wall, off the entrance corridor, off every POI footprint (+ margin), and out of the
+## golem's clearing. Descartar acá y no en _place_instance preserva la secuencia del RNG: "no
+## encontré lugar" ya es un final previsto de _random_open_pos.
+## The antechamber is a long rectangle with a corridor attached; the 30x30 catalogue box under
+## the POI test below lets trees grow over the last stretch of the trench, so it gets its own test.
+func _is_open_ground(candidate: Vector3, pois: Array, min_distance_from_poi: float) -> bool:
+	if not _is_inside_border(candidate) or _inside_entrance_footprint(candidate.x, candidate.z):
+		return false
+	# No shrubs/trees in river beds or the oasis basin (Joan, 2026-11-28). Margin 2.5 m: the bank
+	# gravel wedge and wet fringe extend past the carved half-width, a plant there still reads as
+	# "in the river" (round 2: round-1 margin 1.0 left trees on the gravel).
+	if _in_water_zone(candidate.x, candidate.z, 2.5):
+		return false
+	# The golem sleeps in a clearing: no scatter (trees included) within GOLEM_CLEAR of it.
+	if _p1.get("golem") != null and Vector2(candidate.x, candidate.z).distance_to(_p1["golem"]) < GOLEM_CLEAR:
+		return false
+	for poi in pois:
+		var p: POISystem.POI = poi as POISystem.POI
+		var poi_hw: float = p.size.x * 0.5 + min_distance_from_poi
+		var poi_hd: float = p.size.y * 0.5 + min_distance_from_poi
+		if abs(candidate.x - p.position.x) < poi_hw and abs(candidate.z - p.position.z) < poi_hd:
+			return false
+	return true
+
 
 # ── Enemy spawning ────────────────────────────────────────────────────────────
 
@@ -6672,8 +7700,23 @@ func _spawn_field_enemies(_pois: Array, _player_pos: Vector3 = Vector3.ZERO) -> 
 		add_child(bm_solo)
 		bm_solo.global_position = bandit_solo_pos + Vector3(0, 0.8, 0)
 
-	# Golems: 3 sueltos camuflados
-	for _i in range(3):
+	# P1 landmarks (p1_generacion.md §2). Golem: asleep in its clearing. Bear: territorial sub-boss
+	# in a forest >= 200 m from the entrance — there is NO bear scene yet, so the territorial
+	# jabali stands in (aggressive + territorial, same behaviour contract); swap SCENE_JABALI
+	# here when the bear exists.
+	if _p1.get("golem") != null:
+		var lg: CharacterBody3D = SCENE_GOLEM.instantiate()
+		lg.name = "GolemLandmark"
+		add_child(lg)
+		lg.global_position = Vector3(_p1["golem"].x, 0.8, _p1["golem"].y)
+	if _p1.get("bear") != null:
+		var lb: CharacterBody3D = SCENE_JABALI.instantiate()
+		lb.name = "BearPlaceholder"
+		add_child(lb)
+		lb.global_position = Vector3(_p1["bear"].x, 0.8, _p1["bear"].y)
+
+	# Golems: 2 más, sueltos camuflados
+	for _i in range(2):
 		var gpos: Vector3 = _random_open_pos(_pois, 30.0)
 		if gpos == Vector3.INF:
 			continue
@@ -6713,10 +7756,10 @@ func _get_poi_spawn_table(poi_type: String) -> Array:
 				[1.00, SCENE_SCORPION],
 			]
 		"pond":
-			# The water's edge belongs to the things that live in it. Frogs sit here;
-			# slimes gather at the water. Nothing dry-land spawns on the shoreline.
+			# The water's edge belongs to slimes. The frog was removed from spawning
+			# (2026-11-28, Joan: it is a free downloaded model); frog.tscn/.gd stay on
+			# disk, unreferenced by any spawn table. Nothing dry-land spawns here.
 			return [
-				[0.55, SCENE_FROG],
 				[1.00, SCENE_SLIME],
 			]
 		_:
@@ -6927,6 +7970,27 @@ func _make_ballast_material() -> StandardMaterial3D:
 
 
 var _ballast_mat: StandardMaterial3D = null
+
+var _pillar_mat: StandardMaterial3D = null
+
+
+## Weathered rock for the tower pillars: same grey rock family as the prairie boulders
+## (COLOR_ROCK tint over the rocky_trail photo set), big-scale triplanar so a 60 m shaft does not
+## repeat a tiny tile, strong normal relief, no sheen.
+func _make_pillar_material() -> StandardMaterial3D:
+	if _pillar_mat != null:
+		return _pillar_mat
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.56, 0.58, 0.62)   # cancels the warm cast of the rocky_trail photo: grey rock
+	mat.metallic = 0.0
+	_apply_pbr_set(mat, "rocky_trail", 7.0)
+	mat.normal_scale = 1.6
+	mat.roughness = 1.0
+	mat.roughness_texture = null
+	_pillar_mat = mat
+	return mat
+
+
 
 
 func _make_cave_material(color: Color) -> StandardMaterial3D:

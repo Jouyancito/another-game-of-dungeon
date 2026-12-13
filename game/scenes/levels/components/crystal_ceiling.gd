@@ -134,7 +134,7 @@ class_name CrystalCeiling
 		if _key_light != null:
 			_key_light.rotation_degrees = Vector3(key_light_pitch, key_light_yaw, 0.0)
 
-@export var key_light_color: Color = Color(0.961, 0.847, 0.627):  # #F5D8A0 warm gold
+@export var key_light_color: Color = Color(0.90, 0.95, 1.0):  # round 3: cool white, the light is the crystal vault (not a gold sun)
 	set(value):
 		key_light_color = value
 		if _key_light != null:
@@ -163,6 +163,8 @@ const HERO_ENERGY := 1.8   # dropped 2.6->1.8 — the gold pool was still desert
 
 var _material: StandardMaterial3D = null
 var _rock_roof: CSGBox3D = null
+## Centre of the white crystal core ("sun") of the vault shader.
+var _core_xz: Vector2 = Vector2.ZERO
 var _key_light: DirectionalLight3D = null
 
 
@@ -189,21 +191,14 @@ func _apply_bioma() -> void:
 	# Warm-cozy story: lights are NO LONGER bioma-tinted (that flattened the contrast
 	# and made everything one cold/green wash). Only the ceiling plane keeps a bioma
 	# hue; the warm hero + cool fill come from the constants above.
-	if _material != null and daylight_sky:
-		# Luminous CRYSTAL day-sky (2026-08-27, PO: "el cielo es azul completo
-		# — la idea era que fueran cristales, la referencia de DanMachi"): the
-		# plane carries the generated crystal-sky texture (pale white-cyan
-		# haze, vertical crystalline striations, sparkle motes — ref
-		# danmachi_18f_under_resort.png), unshaded + soft emission so it
-		# reads as the glowing ceiling that lights the floor.
-		_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_material.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
-		_material.albedo_texture = load("res://assets/art/piso1_pradera/textures/sky_crystal_01.png")
-		_material.emission_enabled = true
-		_material.emission = Color(1.0, 1.0, 1.0)
-		_material.emission_texture = _material.albedo_texture
-		_material.emission_energy_multiplier = 0.3
+	if _mesh != null and daylight_sky:
+		# CRYSTAL vault (2026-11-28, Joan: it read as clouds, canon is a ceiling of crystals):
+		# the plane carries a faceted-crystal shader (crystal_ceiling.gdshader). The old
+		# sky_crystal_01.png haze texture is no longer used here.
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://scenes/levels/components/crystal_ceiling.gdshader") as Shader
+		sm.set_shader_parameter("core_xz", _core_xz)
+		_mesh.material_override = sm
 	elif _material != null:
 		_material.albedo_color = Color(tint.r, tint.g, tint.b, 0.55)
 		_material.emission = HERO_WARM   # warm glowing "sky" (blooms via env glow)
@@ -292,6 +287,10 @@ func _apply_key_light() -> void:
 	_key_light.rotation_degrees = Vector3(key_light_pitch, key_light_yaw, 0.0)
 	_key_light.light_color = key_light_color
 	_key_light.light_energy = key_light_energy
+	# Round 3: the light comes from a whole ceiling, not a point sun - widen the light's angular size
+	# so shadows are soft penumbras instead of one hard cut (DanMachi 18F reference).
+	_key_light.light_angular_distance = 6.0
+	_key_light.shadow_blur = 2.5
 
 
 ## Task 3 (2026-07-20): repositions FocusLight's XZ (the "diamond cave-sun") to sit
@@ -302,6 +301,9 @@ func _apply_key_light() -> void:
 ## (owned by _apply_height/height*0.5 — that's a lighting-practicality height, not
 ## meant to match the crystal's own decorative height near the roof).
 func anchor_focus_light(world_xz: Vector2) -> void:
+	_core_xz = world_xz
+	if _mesh != null and _mesh.material_override is ShaderMaterial:
+		(_mesh.material_override as ShaderMaterial).set_shader_parameter("core_xz", world_xz)
 	if _focus_light != null:
 		_focus_light.position.x = world_xz.x
 		_focus_light.position.z = world_xz.y

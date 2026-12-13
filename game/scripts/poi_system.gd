@@ -10,6 +10,7 @@ class POI:
 	var enemy_count: int
 	var is_entrance: bool
 	var is_boss: bool
+	var is_oasis: bool       # the pond that every river ends in (P1 landmark)
 
 	func _init(p_type: String, p_size: Vector2, p_pos: Vector3) -> void:
 		type = p_type
@@ -18,6 +19,7 @@ class POI:
 		enemy_count = 0
 		is_entrance = false
 		is_boss = false
+		is_oasis = false
 
 # ── POI Type Catalog ───────────────────────────────────────────────────────────
 
@@ -46,35 +48,112 @@ const MAX_PLACE_TRIES: int     = 500
 
 # ── Public API ─────────────────────────────────────────────────────────────────
 
-## Posición de la entrada, derivada SOLO de la semilla y el tamaño del mapa.
-##
-## Vive acá afuera porque el nivel necesita saber dónde cae la entrada ANTES de
-## generar el terreno (para excavar la depresión de la antesala), y los POI se
-## generan después. Dos cálculos separados de lo mismo divergen tarde o temprano
-## y el pozo termina en un lado y la sala en el otro — un solo lugar, dos lectores.
-##
-## Usa su propio RandomNumberGenerator y consume el PRIMER sorteo de la semilla.
-## generate_pois() quema ese mismo sorteo en su generador local para no correr el
-## resto de los POI.
-static func entrance_position(p_seed: int, map_size: Vector2, border_func: Callable = Callable()) -> Vector3:
+## P1 landmark geometry (game/docs/p1_generacion.md §2): king near the wall, entrance in the
+## sector OPPOSITE the king, oasis (the low point every river ends in) in the central third off
+## the entrance -> king line. Pure maths from the seed; coordinates in metres, origin = map
+## centre, +x east, +z south, Vector2(x, z). `radius_func` maps an angle (rad) to the wall
+## radius there; without it the wall is a circle of WALL_FRAC * map width.
+## Biome-dependent landmarks (golem, bear, bandits) need the forest and rivers, so the level
+## places them with the same rules through off_axis_count() / balanced() below.
+const KING_R_FRAC: float = 0.86
+const ENTRY_SECTOR: float = PI / 4.0
+const ENTRY_R_MIN: float = 0.35
+const ENTRY_R_MAX: float = 0.85
+## The entrance snaps to a terrain vertex later (a few metres); keep the 350 m with room.
+const ENTRY_KING_MARGIN: float = 8.0
+const OASIS_MAX_R_FRAC: float = 0.45
+const OASIS_OFF_AXIS: float = 60.0
+const OFF_AXIS_MIN: float = 100.0
+const MAX_EMPTY_ARC: float = TAU / 3.0
+const BALANCE_TRIES: int = 60
+const WALL_FRAC: float = 250.0 / 600.0
+
+
+static func _wall_r(a: float, map_size: Vector2, radius_func: Callable) -> float:
+	if radius_func.is_valid():
+		return float(radius_func.call(a))
+	return map_size.x * WALL_FRAC
+
+
+static func landmarks(p_seed: int, map_size: Vector2, radius_func: Callable = Callable()) -> Dictionary:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = p_seed
-	var entrance_size: Vector2 = POI_CATALOG["entrance"]["size"] as Vector2
-	var entrance_z: float = rng.randf_range(-map_size.y * 0.15, map_size.y * 0.15)
-	var pos: Vector3 = Vector3(
-		-map_size.x * 0.5 + entrance_size.x * 0.5 + MIN_EDGE_MARGIN + 20.0,
-		0.0,
-		entrance_z
-	)
-	# El borde orgánico cambia por semilla; esta entrada del oeste se colocaba SIN
-	# validar (a diferencia del resto de los POI), así que en algunas semillas caía
-	# fuera del terreno jugable y el jugador aparecía en el vacío. Se la tira hacia
-	# el centro hasta que entre — el centro siempre está adentro, así que termina.
-	var pull_tries: int = 0
-	while not _inside_border(pos, border_func) and pull_tries < 64:
-		pos = pos.lerp(Vector3.ZERO, 0.1)
-		pull_tries += 1
-	return pos
+	rng.seed = p_seed + 7919   # own stream: never shifts the POI draws
+	var ak: float = rng.randf_range(0.0, TAU)
+	var king: Vector2 = Vector2(cos(ak), sin(ak)) * KING_R_FRAC * _wall_r(ak, map_size, radius_func)
+	var entry: Vector2 = Vector2.ZERO
+	var ae: float = ak + PI
+	for _i in range(200):
+		ae = ak + PI + rng.randf_range(-ENTRY_SECTOR, ENTRY_SECTOR)
+		entry = Vector2(cos(ae), sin(ae)) * rng.randf_range(ENTRY_R_MIN, ENTRY_R_MAX) * _wall_r(ae, map_size, radius_func)
+		if king.distance_to(entry) >= BOSS_MIN_DISTANCE + ENTRY_KING_MARGIN:
+			break
+	var oasis: Vector2 = Vector2.ZERO
+	for _i in range(500):
+		var a: float = rng.randf_range(0.0, TAU)
+		var r: float = map_size.x * WALL_FRAC * OASIS_MAX_R_FRAC * sqrt(rng.randf())
+		var cand: Vector2 = Vector2(cos(a), sin(a)) * r
+		if _dist_to_segment(cand, entry, king) >= OASIS_OFF_AXIS:
+			oasis = cand
+			break
+	return {"king": king, "entry": entry, "oasis": oasis, "ak": ak, "ae": ae}
+
+
+static func _dist_to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+
+
+## At least 2 of oasis / bear / golem / bandits sit >= OFF_AXIS_MIN from the entrance -> king line.
+static func off_axis_count(m: Dictionary) -> int:
+	var n: int = 0
+	for k in ["oasis", "bear", "golem", "bandits"]:
+		if m.get(k) != null and _dist_to_segment(m[k], m["entry"], m["king"]) >= OFF_AXIS_MIN:
+			n += 1
+	return n
+
+
+## Golem, bear and bandits are not all on one side of the entrance -> king axis, and around the
+## centre no arc wider than MAX_EMPTY_ARC is empty among entrance, king and those three.
+static func balanced(m: Dictionary) -> bool:
+	var opt: Array = []
+	for k in ["golem", "bear", "bandits"]:
+		if m.get(k) == null:
+			return false
+		opt.append(m[k])
+	var e: Vector2 = m["entry"]
+	var k2: Vector2 = m["king"]
+	var sides: Dictionary = {}
+	for p in opt:
+		sides[(k2.x - e.x) * (p.y - e.y) - (k2.y - e.y) * (p.x - e.x) > 0.0] = true
+	if sides.size() < 2:
+		return false
+	var angs: Array = []
+	for p in opt + [e, k2]:
+		angs.append(atan2(p.y, p.x))
+	angs.sort()
+	var worst: float = angs[0] + TAU - angs[angs.size() - 1]
+	for i in range(angs.size() - 1):
+		worst = maxf(worst, angs[i + 1] - angs[i])
+	return worst <= MAX_EMPTY_ARC
+
+
+## The p1_generacion.md §2 acceptance rules for one layout (rivers are checked by the level).
+static func check(m: Dictionary) -> Dictionary:
+	var five: bool = true
+	for k in ["king", "entry", "oasis", "bear", "golem", "bandits"]:
+		five = five and m.get(k) != null
+	return {
+		"5 hitos": five,
+		"rey-entrada >= 350 m": (m["king"] as Vector2).distance_to(m["entry"]) >= BOSS_MIN_DISTANCE,
+		"2+ hitos fuera del eje": off_axis_count(m) >= 2,
+		"reparto equilibrado": balanced(m),
+	}
+
+
+## Entrance position (Vector3, y = 0). One place, two readers: the level carves the antechamber
+## from this before the POIs exist, and generate_pois() uses the same point.
+static func entrance_position(p_seed: int, map_size: Vector2, radius_func: Callable = Callable()) -> Vector3:
+	var e: Vector2 = landmarks(p_seed, map_size, radius_func)["entry"]
+	return Vector3(e.x, 0.0, e.y)
 
 
 static func _inside_border(pos: Vector3, border_func: Callable) -> bool:
@@ -83,47 +162,32 @@ static func _inside_border(pos: Vector3, border_func: Callable) -> bool:
 	return bool(border_func.call(pos))
 
 
-func generate_pois(p_seed: int, map_size: Vector2, border_func: Callable = Callable()) -> Array[POI]:
+## `radius_func` (angle rad -> wall radius) shapes the P1 landmark layout; `extra` are POIs the
+## level already placed (golem-adjacent bandit camp) so the random POIs keep their gap from them.
+func generate_pois(p_seed: int, map_size: Vector2, border_func: Callable = Callable(),
+		radius_func: Callable = Callable(), extra: Array = []) -> Array[POI]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = p_seed
 
 	var pois: Array[POI] = []
+	var lm: Dictionary = landmarks(p_seed, map_size, radius_func)
 
-	# -- Entrada: borde West --
+	# -- Entrance: opposite the king --
 	var entrance_def: Dictionary = POI_CATALOG["entrance"]
-	var entrance_size: Vector2 = entrance_def["size"] as Vector2
-	var entrance_pos: Vector3 = entrance_position(p_seed, map_size, border_func)
-	# entrance_position() consumes the FIRST draw of this seed's stream with its own
-	# generator. This local rng has to burn the identical draw or every POI placed
-	# after the entrance shifts, changing the layout of every already-played seed.
-	rng.randf_range(-map_size.y * 0.15, map_size.y * 0.15)
-	var entrance: POI = POI.new("entrance", entrance_size, entrance_pos)
+	var entrance: POI = POI.new("entrance", entrance_def["size"] as Vector2, Vector3(lm["entry"].x, 0.0, lm["entry"].y))
 	entrance.is_entrance = true
 	entrance.enemy_count = entrance_def["enemy_count"]
 	pois.append(entrance)
 
-	# -- Boss: borde East --
+	# -- Boss: the king's landmark, near the wall --
 	var boss_def: Dictionary = POI_CATALOG["boss"]
-	var boss_size: Vector2 = boss_def["size"] as Vector2
-	var boss_poi: POI = null
-	for _t in range(MAX_PLACE_TRIES):
-		var boss_z: float = rng.randf_range(-map_size.y * 0.25, map_size.y * 0.25)
-		var boss_pos: Vector3 = Vector3(
-			map_size.x * 0.5 - boss_size.x * 0.5 - MIN_EDGE_MARGIN - 20.0,
-			0.0,
-			boss_z
-		)
-		if boss_pos.distance_to(entrance_pos) >= BOSS_MIN_DISTANCE:
-			if _is_inside_border(boss_pos, border_func):
-				boss_poi = POI.new("boss", boss_size, boss_pos)
-				break
-	if boss_poi == null:
-		boss_poi = POI.new("boss", boss_size, Vector3(
-			map_size.x * 0.5 - boss_size.x * 0.5 - MIN_EDGE_MARGIN - 20.0, 0.0, 0.0
-		))
+	var boss_poi: POI = POI.new("boss", boss_def["size"] as Vector2, Vector3(lm["king"].x, 0.0, lm["king"].y))
 	boss_poi.is_boss = true
 	boss_poi.enemy_count = boss_def["enemy_count"]
 	pois.append(boss_poi)
+
+	for e in extra:
+		pois.append(e as POI)
 
 	# -- Major POIs (3-5) --
 	var major_types: Array = _get_types_by_category("major")
@@ -135,13 +199,13 @@ func generate_pois(p_seed: int, map_size: Vector2, border_func: Callable = Calla
 	# -- Minor POIs (2-4) --
 	var minor_types: Array = _get_types_by_category("minor")
 	var minor_count: int = rng.randi_range(2, 4)
-	# Targeted guarantee: pond is a minor POI split 3 ways with replacement, so
-	# an unguaranteed draw left ~31% of runs with ZERO ponds (audit
-	# bioma/cobertura-assets-vs-visible, 2026-07-30) — and no ponds means no
-	# damp-water dressing (reeds, future mushroom clusters) anywhere on the map.
-	# Force one pond first, then fill the rest with the normal random draw so
-	# altar/well keep their existing distribution untouched.
-	_try_place_poi("pond", pois, rng, map_size, border_func)
+	# The guaranteed pond IS the oasis: the low point of the terrain where every river ends.
+	# (It also keeps the old guarantee: every seed has one pond.)
+	var oasis_def: Dictionary = POI_CATALOG["pond"]
+	var oasis: POI = POI.new("pond", oasis_def["size"] as Vector2, Vector3(lm["oasis"].x, 0.0, lm["oasis"].y))
+	oasis.enemy_count = oasis_def["enemy_count"]
+	oasis.is_oasis = true
+	pois.append(oasis)
 	for i in range(minor_count - 1):
 		var poi_type: String = minor_types[rng.randi() % minor_types.size()]
 		_try_place_poi(poi_type, pois, rng, map_size, border_func)
