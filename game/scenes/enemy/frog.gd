@@ -6,12 +6,19 @@ extends BaseEnemy
 ## damp hollows. NEUTRAL like the goat — it sits at the water and only fights if you
 ## start it. Killing frogs is a choice the player makes, not one the frog makes.
 ##
-## Reuses the slime's hop locomotion (canon says so explicitly) and answers at range
-## with a tongue lash, so it threatens the shoreline without chasing you across the map.
+## Reuses the slime's hop locomotion (canon says so explicitly) and answers
+## with a short tongue lash once it has hopped next to you.
 
-## Reach of the tongue. Longer than attack_range would suggest for a small animal —
-## that reach IS the frog's whole threat.
-const TONGUE_RANGE: float = 3.0
+## Reach of the tongue, measured from the snout. 0.35 m (Joan, 2026-12-19): long enough to
+## catch flies above it and for the lash to read on screen, short enough that the frog has
+## to be next to you. It was 3.0 m while the mob had no real model.
+const TONGUE_RANGE: float = 0.35
+## Snout tip ahead of the origin (the model is 0.31 m long, centred).
+const SNOUT_OFFSET: float = 0.155
+## The player's capsule: radius, and height of its origin over its feet. BaseEnemy measures
+## attack_range origin to origin, and the two bodies collide, so a bare 0.35 could never land.
+const TARGET_RADIUS: float = 0.35
+const TARGET_ORIGIN_HEIGHT: float = 0.9
 
 ## Bespoke model from the Blender motor (frog_pack, version A). 0.31 m long, 0.13 m
 ## tall, feet on the origin. MOB_SCALE is 1.0 (a large real female), so the model is
@@ -45,7 +52,9 @@ func _on_enemy_ready() -> void:
 	speed = 2.4
 	mass = 0.6
 	knockback_resistance = 0.3
-	attack_range = TONGUE_RANGE
+	# Origin-to-origin distance at which the tongue tip touches a player standing on the same
+	# ground (about 1.24 m). A player who jumps is farther away and out of reach.
+	attack_range = Vector2(SNOUT_OFFSET + TONGUE_RANGE + TARGET_RADIUS, TARGET_ORIGIN_HEIGHT).length()
 	detection_range = 8.0
 	attack_cooldown = 2.0
 	xp_reward = 12.0
@@ -137,7 +146,7 @@ func _idle_behavior(_delta: float) -> void:
 	velocity.z = 0.0
 
 
-## Tongue lash — reaches TONGUE_RANGE, so the frog can answer without closing distance.
+## Tongue lash — reaches TONGUE_RANGE past the snout, so the frog has to hop next to its target.
 func perform_attack() -> void:
 	if has_status(&"stun"):
 		return  # canon _status_effects.md §2.2

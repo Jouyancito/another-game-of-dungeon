@@ -134,11 +134,11 @@ Tablas listas en `loot_table.gd` incluyendo: spider, rabbit, bandit_leader, rey_
 
 #### 5. Rana de estanque [ALFA-NICE]
 
-**Asset:** `enemy_frog.gltf` ✅ ya importado.
+**Asset:** `assets/models/frog/frog_dp_01.glb` (rana chilena del motor, 2026-12-19; reemplaza a `enemy_frog.gltf`).
 
 **Lógica integral:**
 - `habitat_type = "water_edge"`, SubTier A, AggressionType NEUTRAL (como goat — solo agrede si provoca)
-- IA: idle junto a la poza → provocar activa lengua-latigazo a 3m (override `perform_attack`) o salto-embestida (patrón hop de slime reutilizable)
+- IA: idle junto a la poza → provocar activa lengua-latigazo de 0,35 m desde el hocico (Joan, 2026-12-19; antes 3 m; override `perform_attack`), así que salta hasta quedar al lado o salto-embestida (patrón hop de slime reutilizable)
 - Stats piso 1: HP 80, dmg 8, mass 0.6, knockback_resistance 0.3
 - Drop: tabla nueva `frog` → gold 1-3, `material_frog_leg` chance 0.10, `material_venom_sac` 0.04
 - Muerte: tween simple + SFX splash si está sobre agua

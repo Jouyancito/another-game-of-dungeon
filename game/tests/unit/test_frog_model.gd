@@ -94,3 +94,17 @@ func test_model_faces_forward_and_keeps_native_scale() -> void:
 	var frog: BaseEnemy = await _spawn()
 	assert_eq(frog._model.scale, Vector3.ONE)
 	assert_almost_eq(frog._model.rotation_degrees.y, 180.0, 0.01)
+
+
+func test_tongue_reaches_35_cm_past_the_snout() -> void:
+	var frog: BaseEnemy = await _spawn()
+	assert_eq(frog.TONGUE_RANGE, 0.35, "tongue reach decided by Joan on 2026-12-19")
+	# BaseEnemy compares attack_range origin to origin. The player's origin sits 0.9 m over
+	# its feet and the bodies stop at 0.175 + 0.35 m apart, so anything under that contact
+	# distance means the frog could never land a hit.
+	var contact: float = Vector2(0.175 + 0.35, 0.9).length()
+	assert_gt(frog.attack_range, contact, "a player the frog is touching is in reach")
+	var tip: float = Vector2(0.155 + 0.35 + 0.35, 0.9).length()
+	assert_almost_eq(frog.attack_range, tip, 0.01, "reach ends at the tongue tip")
+	# A player in the air over that spot is out of reach.
+	assert_gt(Vector2(0.155 + 0.35 + 0.35, 0.9 + 0.6).length(), frog.attack_range, "a jump clears the tongue")
