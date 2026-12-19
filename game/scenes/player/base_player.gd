@@ -225,6 +225,10 @@ func get_class_color() -> Color:
 	return Color(0.7, 0.7, 0.7)  # gris por defecto
 
 func _setup_player_models() -> void:
+	# A script-only player (BasePlayer.new(), as the unit tests build it) has no scene nodes
+	# to dress: there is no capsule, head or camera. Nothing to set up.
+	if capsule_mesh == null or camera == null:
+		return
 	# Ocultar la cápsula vieja
 	capsule_mesh.visible = false
 
@@ -834,7 +838,10 @@ func _update_target_frame() -> void:
 
 	var best_enemy: Node = null
 	var best_dist := GameConstants.TARGET_FRAME_RANGE
-	var current_target: Node = hud._current_target if "_current_target" in hud else null
+	# The HUD keeps its target until its own next frame, so an enemy freed this frame is still
+	# there as a dangling reference: read it untyped and validate before it touches a typed var.
+	var held_target: Variant = hud.get("_current_target")
+	var current_target: Node = held_target if is_instance_valid(held_target) else null
 
 	for enemy_node: Node in get_tree().get_nodes_in_group("enemies"):
 		if not enemy_node is BaseEnemy:
