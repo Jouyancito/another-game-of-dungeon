@@ -1,0 +1,548 @@
+{
+  "subject": "rana chilena adulta (anfibio del borde de agua)",
+  "generator": "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/build_frog.py",
+  "verdict": "PASS_WITH_GAPS",
+  "gaps": [
+    "anfibio: no per-part STRUCTURE table (plano/angulo/limite): _references/frog/_synthesis.md lists moving parts as bullets, not the table asset_spec.check_structure reads, so moving_parts stay undeclared here and a frog build must bring its own approved structure source or exemption (LECCIONES 5, 11)",
+    "anfibio: no sourced size range: the 15-32 cm real range is SVL (snout to vent) while the router's `span` is the widest extent, and the 0,13 m height is one model's decision, not a family range",
+    "anfibio: mesh and physics use the router defaults (uncalibrated): the 6.000-triangle budget is per asset (preflight M6), not a family cap, and no UV or physics limit was measured for amphibians",
+    "anfibio: only the adult Chilean frog was built; sapo de rulo and sapito de cuatro ojos share this entry by decision of Joan but have no measures of their own yet",
+    "shading not measured on shader-node colour of frog_cuerpo_etapa1, frog_membrana, frog_patas, frog_lengua: per-view question pending (D8)",
+    "shading: 2 object(s) under 50 vertices, too few to measure: frog_membrana[Col]: only 20 surface samples (< 50): r is meaningless; frog_lengua[Col]: only 34 surface samples (< 50): r is meaningless",
+    "asset height was NOT checked against a sourced size range (none for this family)"
+  ],
+  "measures": {
+    "mesh": {
+      "frog_cuerpo_etapa1": {
+        "ber": 0.0,
+        "boundary_edges": 0,
+        "total_edges": 3216,
+        "border_loops": 0,
+        "ts": 0.9930909538057958,
+        "nonmanifold_edges": 0,
+        "degenerate_faces": 0,
+        "irregular_valence": 6,
+        "valence_rate": 0.0038119440914866584,
+        "nonplanar_quads": 120,
+        "planar_rate": 0.08064516129032258,
+        "interior_verts": 1574,
+        "quads": 1488,
+        "tris": 160,
+        "ngons": 0,
+        "inconsistent_edges": 0,
+        "closed": true,
+        "signed_volume": 0.003378813161994571,
+        "inward_closed": false,
+        "tris_total": 3136,
+        "verts": 1574,
+        "faces": 1648,
+        "uv": {
+          "has_uv": true,
+          "overlap": 0.0,
+          "tris": 3136
+        }
+      },
+      "frog_membrana": {
+        "ber": 0.7692307692307693,
+        "boundary_edges": 20,
+        "total_edges": 26,
+        "border_loops": 2,
+        "ts": 1.0,
+        "nonmanifold_edges": 0,
+        "degenerate_faces": 0,
+        "irregular_valence": 0,
+        "valence_rate": 0.0,
+        "nonplanar_quads": 0,
+        "planar_rate": 0.0,
+        "interior_verts": 0,
+        "quads": 8,
+        "tris": 0,
+        "ngons": 0,
+        "inconsistent_edges": 0,
+        "closed": false,
+        "signed_volume": 0.0,
+        "inward_closed": false,
+        "tris_total": 16,
+        "verts": 20,
+        "faces": 8,
+        "uv": {
+          "has_uv": true,
+          "overlap": 0.0,
+          "tris": 16
+        }
+      },
+      "frog_patas": {
+        "ber": 0.0,
+        "boundary_edges": 0,
+        "total_edges": 1462,
+        "border_loops": 0,
+        "ts": 0.9786626445449975,
+        "nonmanifold_edges": 0,
+        "degenerate_faces": 0,
+        "irregular_valence": 56,
+        "valence_rate": 0.07977207977207977,
+        "nonplanar_quads": 70,
+        "planar_rate": 0.14705882352941177,
+        "interior_verts": 702,
+        "quads": 476,
+        "tris": 340,
+        "ngons": 0,
+        "inconsistent_edges": 0,
+        "closed": true,
+        "signed_volume": 0.0008672852986737394,
+        "inward_closed": false,
+        "tris_total": 1292,
+        "verts": 702,
+        "faces": 816,
+        "uv": {
+          "has_uv": true,
+          "overlap": 0.0,
+          "tris": 1292
+        }
+      },
+      "frog_lengua": {
+        "ber": 0.0,
+        "boundary_edges": 0,
+        "total_edges": 72,
+        "border_loops": 0,
+        "ts": 0.9796078431372549,
+        "nonmanifold_edges": 0,
+        "degenerate_faces": 0,
+        "irregular_valence": 2,
+        "valence_rate": 0.058823529411764705,
+        "nonplanar_quads": 4,
+        "planar_rate": 0.16666666666666666,
+        "interior_verts": 34,
+        "quads": 24,
+        "tris": 16,
+        "ngons": 0,
+        "inconsistent_edges": 0,
+        "closed": true,
+        "signed_volume": 6.377233267092679e-06,
+        "inward_closed": false,
+        "tris_total": 64,
+        "verts": 34,
+        "faces": 40,
+        "uv": {
+          "has_uv": true,
+          "overlap": 0.0,
+          "tris": 64
+        }
+      },
+      "frog_verrugas": {
+        "ber": 0.5,
+        "boundary_edges": 864,
+        "total_edges": 1728,
+        "border_loops": 108,
+        "ts": 0.88,
+        "nonmanifold_edges": 0,
+        "degenerate_faces": 0,
+        "irregular_valence": 108,
+        "valence_rate": 1.0,
+        "nonplanar_quads": 0,
+        "planar_rate": 0.0,
+        "interior_verts": 108,
+        "quads": 0,
+        "tris": 864,
+        "ngons": 0,
+        "inconsistent_edges": 0,
+        "closed": false,
+        "signed_volume": 0.0,
+        "inward_closed": false,
+        "tris_total": 864,
+        "verts": 972,
+        "faces": 864,
+        "uv": {
+          "has_uv": true,
+          "overlap": 0.11555891238670694,
+          "tris": 864
+        }
+      }
+    },
+    "gltf": {
+      "frog_dp_01.glb": {
+        "version": "2.0.0-dev.3.10",
+        "file": "frog_dp_01.glb",
+        "numErrors": 0,
+        "numWarnings": 5,
+        "numInfos": 5,
+        "numHints": 0,
+        "errors": [],
+        "warnings": [
+          "NODE_SKINNED_MESH_NON_ROOT @ /nodes/13",
+          "NODE_SKINNED_MESH_NON_ROOT @ /nodes/14",
+          "NODE_SKINNED_MESH_NON_ROOT @ /nodes/15",
+          "NODE_SKINNED_MESH_NON_ROOT @ /nodes/16",
+          "NODE_SKINNED_MESH_NON_ROOT @ /nodes/17"
+        ]
+      }
+    },
+    "physics": {
+      "config": {
+        "stands": true,
+        "drop_test": false,
+        "islands": "report",
+        "interpenetration": "report",
+        "max_tilt_deg": 15.0,
+        "max_drift_m": 0.5,
+        "ground_tol_m": 0.02,
+        "drop_height_m": 0.05,
+        "frames": 60,
+        "basis": "initial, uncalibrated: the frog sits and its limbs overlap at the joints by design, and the warts are separate domes on the skin; no amphibian limit was measured. drop_test off by Joan's ruling 2026-12-19 (settling is defined with terrain and locomotion, later); the frog tilted 21.3 deg against the 15 deg default",
+        "source": "CREATION_PROTOCOL.md:205|floating geometry"
+      },
+      "measured": {
+        "ground_gap_m": -4.656612873077393e-10,
+        "support_margin_m": 0.11347764381207012,
+        "support_contacts": 1047,
+        "support_hull_area_m2": 0.05733002825694422,
+        "com": [
+          -0.0001,
+          0.0156,
+          0.0509
+        ],
+        "com_kind": "volume",
+        "islands": {
+          "count": 0,
+          "components": 142,
+          "clusters": 1,
+          "details": []
+        },
+        "interpenetration": {
+          "pairs": 2,
+          "triangle_pairs": 1239,
+          "details": [
+            "frog_cuerpo_etapa1 x frog_patas: 132 triangle pairs",
+            "frog_cuerpo_etapa1 x frog_verrugas: 1107 triangle pairs"
+          ]
+        }
+      },
+      "notes": [
+        "anfibio: initial, uncalibrated: the frog sits and its limbs overlap at the joints by design, and the warts are separate domes on the skin; no amphibian limit was measured. drop_test off by Joan's ruling 2026-12-19 (settling is defined with terrain and locomotion, later); the frog tilted 21.3 deg against the 15 deg default"
+      ]
+    },
+    "shading": {
+      "measured": [
+        "frog_cuerpo_etapa1[Col]",
+        "frog_patas[Col]",
+        "frog_verrugas[Col]"
+      ],
+      "failed": [],
+      "blind": [],
+      "small": [
+        "frog_membrana[Col]: only 20 surface samples (< 50): r is meaningless",
+        "frog_lengua[Col]: only 34 surface samples (< 50): r is meaningless"
+      ],
+      "node_colour": [
+        "frog_cuerpo_etapa1",
+        "frog_membrana",
+        "frog_patas",
+        "frog_lengua",
+        "frog_verrugas"
+      ],
+      "flat_colour": [],
+      "r": {
+        "frog_cuerpo_etapa1[Col]": "r(luma, occlusion) = -0.032 over 1574 vertices (gate: r > -0.15)   [control: r(luma, occlusion) = -0.220 over 1574 vertices (gate: r > -0.15)]",
+        "frog_membrana[Col]": "only 20 surface samples (< 50): r is meaningless",
+        "frog_patas[Col]": "r(luma, occlusion) = -0.057 over 702 vertices (gate: r > -0.15)   [control: r(luma, occlusion) = -0.261 over 702 vertices (gate: r > -0.15)]",
+        "frog_lengua[Col]": "only 34 surface samples (< 50): r is meaningless",
+        "frog_verrugas[Col]": "r(luma, occlusion) = 0.058 over 972 vertices (gate: r > -0.15)   [control: r(luma, occlusion) = -0.340 over 972 vertices (gate: r > -0.15)]"
+      }
+    }
+  },
+  "rows": [
+    {
+      "prop": "technique",
+      "state": "PASS",
+      "detail": "'loft_secciones_elipses' ok for anfibio",
+      "reason": ""
+    },
+    {
+      "prop": "structure",
+      "state": "PASS",
+      "detail": "7 part rows researched",
+      "reason": ""
+    },
+    {
+      "prop": "generator",
+      "state": "PASS",
+      "detail": "build_frog.py ran in 26.5s",
+      "reason": ""
+    },
+    {
+      "prop": "mesh",
+      "state": "PASS",
+      "detail": "5 objects, 20 checks pass, 10 n/a",
+      "reason": ""
+    },
+    {
+      "prop": "gltf",
+      "state": "PASS",
+      "detail": "1 .glb validated, 0 errors",
+      "reason": ""
+    },
+    {
+      "prop": "physics",
+      "state": "PASS",
+      "detail": "4 checks pass, 1 n/a",
+      "reason": ""
+    },
+    {
+      "prop": "shading",
+      "state": "PASS",
+      "detail": "no painted shadow on 3 layer(s); NOT measured: frog_cuerpo_etapa1, frog_membrana, frog_patas, frog_lengua, frog_verrugas",
+      "reason": ""
+    },
+    {
+      "prop": "views",
+      "state": "PASS",
+      "detail": "7 orbit shots in /home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence",
+      "reason": ""
+    },
+    {
+      "prop": "scale",
+      "state": "PASS",
+      "detail": "mannequin 1.80 m + 7 renders",
+      "reason": ""
+    },
+    {
+      "prop": "use_size",
+      "state": "PASS",
+      "detail": "build_frog_use_size.png at [512, 256, 128] px",
+      "reason": ""
+    }
+  ],
+  "evidence": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_cenital.png",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_tresq_alto.png",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_perfil.png",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_frente.png",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_atras.png",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_macro_placa.png",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_bajo.png"
+  ],
+  "rubric": {
+    "status": "PASS",
+    "reviewer": "Claude",
+    "date": "2026-12-19",
+    "pass_rule": "every dimension >= 3 and every answer yes/na (initial, uncalibrated)",
+    "dimensions": {
+      "plausibility_3d": {
+        "prompt": "Does it hold together as a physically plausible 3D object from every view (no impossible joins, floating or interpenetrating parts)?",
+        "score": 4,
+        "note": "reads as Calyptocephalella: wide flat head, humped back, thick folded thighs"
+      },
+      "geometry_detail": {
+        "prompt": "Is the geometric detail adequate for the use size: silhouette, secondary forms, no blocky or noisy surface?",
+        "score": 4,
+        "note": "lofted body and limbs, real wart domes; fingers thin"
+      },
+      "texture_quality": {
+        "prompt": "Is the colour/texture quality adequate: resolution, no seams, no flat or washed-out regions?",
+        "score": 3,
+        "note": "vertex colour only; warts read as faceted cones in macro_placa and leg bands are faint"
+      },
+      "geometry_texture_coherence": {
+        "prompt": "Do colour/texture and geometry agree (colour breaks follow form; nothing painted that the geometry contradicts)?",
+        "score": 4,
+        "note": "mottling, belly edge and warts follow the form"
+      },
+      "prompt_fidelity": {
+        "prompt": "Does it read as the requested subject ('rana chilena adulta (anfibio del borde de agua)') at the use size, next to the 1.80 m reference?",
+        "score": 4,
+        "note": "matches the approved preflight; Joan rated it 9/10 verbally on 2026-12-19"
+      }
+    },
+    "questions": [
+      {
+        "id": "q01",
+        "text": "Is the asset in believable proportion to the 1.80 m mannequin in 'frente' and 'perfil'?",
+        "source": "router:anfibio.mannequin_m",
+        "ref": "",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q02",
+        "text": "From 'cenital', is the layout right (symmetry, limb/part directions, nothing pointing the wrong way)?",
+        "source": "router:anfibio.required_views[cenital]",
+        "ref": "recetas/views.py:VIEWS",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q03",
+        "text": "In 'tresq_alto', is the overall form what the family note says it should be?",
+        "source": "router:anfibio.required_views[tresq_alto]",
+        "ref": "recetas/views.py:VIEWS",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q04",
+        "text": "In 'perfil', is the body clean, with nothing protruding through a surface or floating away from it?",
+        "source": "router:anfibio.required_views[perfil]",
+        "ref": "recetas/views.py:VIEWS",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q05",
+        "text": "In 'frente', does the stance/face read correctly beside the 1.80 m mannequin?",
+        "source": "router:anfibio.required_views[frente]",
+        "ref": "recetas/views.py:VIEWS",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q06",
+        "text": "In 'atras', does all glued-on geometry stay attached to the body, with no artefact visible only from behind?",
+        "source": "router:anfibio.required_views[atras]",
+        "ref": "recetas/views.py:VIEWS",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q07",
+        "text": "In 'macro_placa', does the surface detail read at close range (no smeared or missing detail)?",
+        "source": "router:anfibio.required_views[macro_placa]",
+        "ref": "recetas/views.py:VIEWS",
+        "answer": "yes",
+        "note": "detail reads, but warts are faceted at macro range"
+      },
+      {
+        "id": "q08",
+        "text": "In 'bajo', is the underside closed, with no open gaps or floating parts?",
+        "source": "router:anfibio.required_views[bajo]",
+        "ref": "recetas/views.py:VIEWS",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q09",
+        "text": "Does the asset visibly rest on the ground plane in 'frente' and 'perfil' (no floating, no sinking), with every limb or support that should bear weight touching it?",
+        "source": "router:anfibio.physics.stands",
+        "ref": "",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q10",
+        "text": "Does the result avoid the ruled-out technique 'limbs_cylinders_spheres' (patas como cilindros con esferas en las articulaciones: se lee como maniqui articulado; el muslo es un loft el)?",
+        "source": "router:anfibio.discarded[limbs_cylinders_spheres]",
+        "ref": "stack:bitacora_joan.md:653|sin esferas ni cilindros",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q11",
+        "text": "Does the result avoid the ruled-out technique 'eye_sphere_stacked' (una esfera/elipsoide apilada sobre la cabeza para la orbita ('muneco de nieve', borde duro): la orbita es una )?",
+        "source": "router:anfibio.discarded[eye_sphere_stacked]",
+        "ref": "stack:bitacora_joan.md:645|domo como gaussiana del loft",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q12",
+        "text": "Does the result avoid the ruled-out technique 'neck_waist' (cintura de cuello entre cabeza y tronco: Calyptocephalella no tiene cuello, la separacion es solo de altura)?",
+        "source": "router:anfibio.discarded[neck_waist]",
+        "ref": "stack:bitacora_joan.md:638|no tiene cuello",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q13",
+        "text": "Does the result avoid the ruled-out technique 'warts_on_loft_stations' (verrugas colocadas sobre las estaciones del loft: se leen como remaches en filas; van por muestreo Poisson sob)?",
+        "source": "router:anfibio.discarded[warts_on_loft_stations]",
+        "ref": "gametools:frog_pack/build_frog.py:1709-1711|never on the",
+        "answer": "yes",
+        "note": ""
+      },
+      {
+        "id": "q14",
+        "text": "Does the result avoid the ruled-out technique 'tongue_translation' (lengua animada por traslacion: flota despegada; el hueso ESCALA en su eje local desde una base anclada (desvio)?",
+        "source": "router:anfibio.discarded[tongue_translation]",
+        "ref": "stack:bitacora_joan.md:669|la lengua ya no se traslada",
+        "answer": "yes",
+        "note": "judged on the animation sheets, not on these stills"
+      },
+      {
+        "id": "q15",
+        "text": "Does the result avoid the ruled-out technique 'root_lunge_on_strike' (el cuerpo avanza mientras la lengua golpea: no ocurre en una rana real (Joan); el alcance de 0,25 m lo hace la)?",
+        "source": "router:anfibio.discarded[root_lunge_on_strike]",
+        "ref": "stack:bitacora_joan.md:690|el cuerpo no avanza",
+        "answer": "yes",
+        "note": "judged on the animation sheets: root displacement 0.0 mm in eat"
+      },
+      {
+        "id": "q16",
+        "text": "Does the result avoid the ruled-out technique 'death_sideways_roll' (muerte con giro de costado: descartada por Joan; quedan encogerse en el sitio o salto hacia atras y caida de e)?",
+        "source": "router:anfibio.discarded[death_sideways_roll]",
+        "ref": "stack:bitacora_joan.md:690|death sin giro de costado",
+        "answer": "yes",
+        "note": "death_a curls in place, death_b flips backwards"
+      },
+      {
+        "id": "q17",
+        "text": "Does the result avoid the ruled-out technique 'proximity_weights_folded_limbs' (pesos por cercania con la pierna plegada: la pantorrilla le roba vertices al muslo y estira una arista a 0,18 )?",
+        "source": "router:anfibio.discarded[proximity_weights_folded_limbs]",
+        "ref": "stack:bitacora_joan.md:669|pesos por cercan",
+        "answer": "yes",
+        "note": "per-piece weights; longest hop edge 54 mm"
+      },
+      {
+        "id": "q18",
+        "text": "OPEN GAP: no per-part STRUCTURE table (plano/angulo/limite): _references/frog/_synthesis.md lists moving parts as bullets, not the table asset_spec.check_structure reads, so moving_parts stay undeclared here and a frog build must bring its own approved structure source or exemption (LECCIONES 5, 11) -- is it acceptable to ship with this hole declared?",
+        "source": "router:anfibio.gaps",
+        "ref": "",
+        "answer": "yes",
+        "note": "gap text is stale: _structure_spec.md now exists and check_structure passed 7/7"
+      },
+      {
+        "id": "q19",
+        "text": "OPEN GAP: no sourced size range: the 15-32 cm real range is SVL (snout to vent) while the router's `span` is the widest extent, and the 0,13 m height is one model's decision, not a family range -- is it acceptable to ship with this hole declared?",
+        "source": "router:anfibio.gaps",
+        "ref": "",
+        "answer": "yes",
+        "note": "accepted: one species measured, size range to be sourced with the next amphibians"
+      },
+      {
+        "id": "q20",
+        "text": "OPEN GAP: mesh and physics use the router defaults (uncalibrated): the 6.000-triangle budget is per asset (preflight M6), not a family cap, and no UV or physics limit was measured for amphibians -- is it acceptable to ship with this hole declared?",
+        "source": "router:anfibio.gaps",
+        "ref": "",
+        "answer": "yes",
+        "note": "accepted by Joan 2026-12-19: settling is defined with terrain and locomotion later"
+      },
+      {
+        "id": "q21",
+        "text": "OPEN GAP: only the adult Chilean frog was built; sapo de rulo and sapito de cuatro ojos share this entry by decision of Joan but have no measures of their own yet -- is it acceptable to ship with this hole declared?",
+        "source": "router:anfibio.gaps",
+        "ref": "",
+        "answer": "yes",
+        "note": "accepted by Joan: the other two species come later"
+      }
+    ],
+    "reviewed_at": "2026-12-19T22:12:57.392516+00:00",
+    "reviewed_sha256": {
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_cenital.png": "d5b7e3b43072a1ef0336de920ef31b19d569947c0754e06c3bdacb4cd7992512",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_tresq_alto.png": "30ff76e63507196a5a0281801fd9dbfca392bb933623057dec4d0b2f708e00d4",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_perfil.png": "798c7acc8e6d4271ae29fd2c38a4efefb4021996d90abe16523a5fb6eb9214d1",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_frente.png": "61ca56a4d3fc2bf63fc8a99980d73308ba2c493b09d435f4f635a4f9b411b2ec",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_atras.png": "e2c414d223d4a40592eb717691e06ab535ac117e6cfdcb79ec2de1c3e5d6e4fa",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_macro_placa.png": "2bb594834fe3ec454eab5513de241937c0d7a695d861e445777f5efd541207ab",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_bajo.png": "a85a0a273c43c70ebbbc272f5c1bd4e2a1067851a79a567bc8598b9114f0921b"
+    }
+  },
+  "evidence_sha256": {
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_cenital.png": "d5b7e3b43072a1ef0336de920ef31b19d569947c0754e06c3bdacb4cd7992512",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_tresq_alto.png": "30ff76e63507196a5a0281801fd9dbfca392bb933623057dec4d0b2f708e00d4",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_perfil.png": "798c7acc8e6d4271ae29fd2c38a4efefb4021996d90abe16523a5fb6eb9214d1",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_frente.png": "61ca56a4d3fc2bf63fc8a99980d73308ba2c493b09d435f4f635a4f9b411b2ec",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_atras.png": "e2c414d223d4a40592eb717691e06ab535ac117e6cfdcb79ec2de1c3e5d6e4fa",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_macro_placa.png": "2bb594834fe3ec454eab5513de241937c0d7a695d861e445777f5efd541207ab",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_bajo.png": "a85a0a273c43c70ebbbc272f5c1bd4e2a1067851a79a567bc8598b9114f0921b"
+  },
+  "scoreable": true,
+  "status": "PASS_WITH_GAPS"
+}

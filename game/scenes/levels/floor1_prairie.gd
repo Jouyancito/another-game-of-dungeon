@@ -297,6 +297,7 @@ var SCENE_SCORPION: PackedScene
 var SCENE_HAWK: PackedScene
 var SCENE_GOAT: PackedScene
 var SCENE_WASP: PackedScene
+var SCENE_FROG: PackedScene
 var SCENE_JABALI: PackedScene
 var SCENE_SPIDER: PackedScene
 var SCENE_BANDIT_LEADER: PackedScene
@@ -412,6 +413,7 @@ func _ready() -> void:
 	SCENE_HAWK = load("res://scenes/enemy/hawk.tscn")
 	SCENE_GOAT = load("res://scenes/enemy/goat.tscn")
 	SCENE_WASP = load("res://scenes/enemy/wasp.tscn")
+	SCENE_FROG = load("res://scenes/enemy/frog.tscn")
 	SCENE_JABALI = load("res://scenes/enemy/jabali.tscn")
 	SCENE_SPIDER = load("res://scenes/enemy/spider.tscn")
 	SCENE_BANDIT_LEADER = load("res://scenes/enemy/bandit_leader.tscn")
@@ -7756,10 +7758,12 @@ func _get_poi_spawn_table(poi_type: String) -> Array:
 				[1.00, SCENE_SCORPION],
 			]
 		"pond":
-			# The water's edge belongs to slimes. The frog was removed from spawning
-			# (2026-11-28, Joan: it is a free downloaded model); frog.tscn/.gd stay on
-			# disk, unreferenced by any spawn table. Nothing dry-land spawns here.
+			# The water's edge is shared by frogs and slimes. The frog was out of spawning
+			# from 2026-11-28 (Joan: it was a free downloaded model) until 2026-12-19, when
+			# the bespoke Chilean frog replaced it; the weight is the one it had before.
+			# Nothing dry-land spawns here.
 			return [
+				[0.55, SCENE_FROG],
 				[1.00, SCENE_SLIME],
 			]
 		_:

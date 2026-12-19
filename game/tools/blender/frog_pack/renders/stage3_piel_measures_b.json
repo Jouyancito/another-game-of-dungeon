@@ -1,0 +1,23 @@
+{
+  "etapa": 3,
+  "verrugas": 145,
+  "textura_px": 1024,
+  "atlas_cobertura": 1.0,
+  "atlas_error_muestreo": 0.144,
+  "materiales": 1,
+  "triangulos": 9868,
+  "triangulos_por_objeto": {
+    "frog_cuerpo_etapa1": 5824,
+    "frog_patas": 2192,
+    "frog_membrana": 16,
+    "frog_lengua": 96,
+    "frog_verrugas": 1740
+  },
+  "M6_ok": true,
+  "glb": "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/frog_dp_01_b.glb",
+  "glb_bytes": 920060,
+  "gltf": {
+    "state": "PASS",
+    "detail": "frog_dp_01_b.glb: 0 errors, 5 warnings, 5 infos (validator 2.0.0-dev.3.10)"
+  }
+}

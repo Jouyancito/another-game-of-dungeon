@@ -1,10 +1,9 @@
 [gd_scene load_steps=3 format=3 uid="uid://frog0001"]
 
 [ext_resource type="Script" path="res://scenes/enemy/frog.gd" id="1_frog"]
-[ext_resource type="PackedScene" path="res://assets/art/piso1_pradera/enemies/big/enemy_frog.gltf" id="2_frog_mesh"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_001"]
-radius = 0.35
+radius = 0.175
 
 [node name="Frog" type="CharacterBody3D" groups=["enemies"]]
 collision_layer = 4
@@ -28,10 +27,7 @@ display_name = "Rana"
 enemy_level = 1
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.175, 0)
 shape = SubResource("SphereShape3D_001")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-
-[node name="FrogMesh" parent="." instance=ExtResource("2_frog_mesh")]
-transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0, 0)

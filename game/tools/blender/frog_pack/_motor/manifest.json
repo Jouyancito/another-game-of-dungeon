@@ -1,0 +1,96 @@
+{
+  "schema": 2,
+  "subject": "rana chilena adulta (anfibio del borde de agua)",
+  "created": "2026-12-19T17:52:44",
+  "routed_categories": [
+    "anfibio"
+  ],
+  "unknown_subject": false,
+  "allow_unknown_reason": "",
+  "rules": [
+    {
+      "category": "anfibio",
+      "established": "cuerpo como LOFT de secciones superelipticas desde una tabla de estaciones (perfil/planta/seccion); patas como lofts elipticos que se adelgazan y se SOLAPAN en la articulacion; verrugas como domo bajo de geometria real puestas por muestreo Poisson; color de piel por vertice (COLOR_0); armadura con cada pieza de loft pesada a SU hueso",
+      "discarded": [
+        "death_sideways_roll",
+        "eye_sphere_stacked",
+        "limbs_cylinders_spheres",
+        "neck_waist",
+        "proximity_weights_folded_limbs",
+        "root_lunge_on_strike",
+        "tongue_translation",
+        "warts_on_loft_stations"
+      ],
+      "must_read": [
+        "_references/frog/_synthesis.md (medidas en metros y estructura)",
+        "game/tools/blender/frog_pack/_motor/preflight.md (aprobado por Joan 2026-12-19; puntos 0b y 0c)",
+        "~/proyectos/agent-stack/bitacora_joan.md, entradas rana 2026-12-19 (cada ronda de correccion)",
+        "regla de forma: las razones se miden en placas lateral y dorsal, nunca en una foto 3/4 (error +-15 %); la 3/4 solo verifica volumen"
+      ]
+    }
+  ],
+  "generators": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/build_frog.py"
+  ],
+  "generator_parts": {},
+  "helpers": [],
+  "outputs": [
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/frog_dp_01.blend"
+  ],
+  "parts": {
+    "cuerpo": {
+      "technique": "loft_secciones_elipses",
+      "validated_against": "rana chilena adulta (anfibio del borde de agua)",
+      "stage": 1,
+      "custom": true,
+      "custom_reason": "anatomia curva armada a mano en bpy pieza por pieza, como la tortuga; ningun anfibio tiene tecnica registrada"
+    },
+    "patas": {
+      "technique": "loft_secciones_elipses",
+      "validated_against": "rana chilena adulta (anfibio del borde de agua)",
+      "stage": 2,
+      "custom": true,
+      "custom_reason": "tubos por articulaciones hechos a mano en bpy; sin tecnica registrada"
+    },
+    "membrana": {
+      "technique": "una_cara",
+      "validated_against": "rana chilena adulta (anfibio del borde de agua)",
+      "stage": 2,
+      "custom": true,
+      "custom_reason": "una sola cara sin grosor"
+    },
+    "piel": {
+      "technique": "verrugas_desplazamiento",
+      "validated_against": "rana chilena adulta (anfibio del borde de agua)",
+      "stage": 3,
+      "custom": true,
+      "custom_reason": "desplazamiento de vertices + normal map propio; sin tecnica registrada"
+    }
+  },
+  "preflight": {
+    "path": "_motor/preflight.md",
+    "sha256": "0f08402153cc8761335c50b8e6413a55a75f073d480c4fa5b31d279fa59eafa7"
+  },
+  "registry_snapshot": [
+    "bake_procedural_to_float_color",
+    "bvh_glue",
+    "engordar_anatomico",
+    "mpfb_human_base",
+    "paint_por_geometria",
+    "pose_solver",
+    "reproportion_humanoid",
+    "ribbon_tinta",
+    "surface_decal"
+  ],
+  "harvest": {
+    "entries": [
+      {
+        "source": "build_frog.py:1256",
+        "why": "control de anclaje por BVH: distancia de anillos de cadera/hombro/base de lengua al cuerpo en todos los cuadros; sirve a cualquier mob articulado",
+        "status": "proposed",
+        "technique": "control_anclaje_proposed"
+      }
+    ],
+    "none": ""
+  }
+}

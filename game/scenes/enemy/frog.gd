@@ -13,11 +13,24 @@ extends BaseEnemy
 ## that reach IS the frog's whole threat.
 const TONGUE_RANGE: float = 3.0
 
+## Bespoke model from the Blender motor (frog_pack, version A). 0.31 m long, 0.13 m
+## tall, feet on the origin. MOB_SCALE is 1.0 (a large real female), so the model is
+## used at its native size: no scaling here.
+const FROG_MODEL := "res://assets/models/frog/frog_dp_01.glb"
+
+## Time left on screen after the death clip ends, before the corpse shrinks away.
+const DEATH_LINGER: float = 0.9
+
 @export var hop_force: float = 3.5
-@export var hop_interval: float = 1.2
+## Pause between hops. 2.0 s (Joan, 2026-12-19): the player needs time to aim.
+## The hop clip itself lasts 0.8 s; the rest is the game's.
+@export var hop_interval: float = 2.0
+## Share of deaths that play death_b (jumps backwards, lands on its back).
+@export_range(0.0, 1.0) var death_b_chance: float = 0.10
 
 var _hop_timer: float = 0.0
 var _is_hopping: bool = false
+var _model: Node3D = null
 
 
 func _on_enemy_ready() -> void:
@@ -39,6 +52,55 @@ func _on_enemy_ready() -> void:
 
 	default_color = Color(0.30, 0.55, 0.25)
 	_hop_timer = hop_interval
+
+	var glb: PackedScene = load(FROG_MODEL) if ResourceLoader.exists(FROG_MODEL) else null
+	if glb != null:
+		_model = glb.instantiate()
+	else:
+		# A missing asset should look wrong, not absent.
+		push_warning("frog: %s not found, using a plain box" % FROG_MODEL)
+		_model = Node3D.new()
+		var box := MeshInstance3D.new()
+		var box_mesh := BoxMesh.new()
+		box_mesh.size = Vector3(0.13, 0.13, 0.31)
+		box.mesh = box_mesh
+		box.position.y = 0.065
+		_model.add_child(box)
+	_model.name = "Model"
+	# Motor GLBs face +Z (the frog's snout is at +Z: jaw bone z = +0.07) while
+	# look_at points -Z, so the visual root turns 180 degrees; the gameplay node
+	# is left alone.
+	_model.rotation_degrees.y = 180.0
+	add_child(_model)
+
+
+## The GLB carries the AnimationPlayer. FrogAnimator drives it (see its header);
+## BaseEnemy only ever sees the duck-typed `_anim`.
+func _get_anim_model_root() -> Node3D:
+	return _model
+
+
+func _setup_anim() -> void:
+	if _model == null:
+		return
+	var animator := FrogAnimator.new(_model, death_b_chance)
+	if animator.is_valid():
+		_anim = animator
+
+
+## Damage reaction: "hit" clip (with its eyelid track merged in). The base class
+## has no hit animation of its own.
+func take_damage(amount: float, hit_direction := Vector3.ZERO, knockback_force := 0.0, attacker_str := 0, attacker: Node = null, element: String = "physical", is_crit: bool = false) -> void:
+	super.take_damage(amount, hit_direction, knockback_force, attacker_str, attacker, element, is_crit)
+	if _anim != null and not is_dead:
+		_anim.play_hit()
+
+
+## Lets the death clip play out and the corpse rest a moment before the shrink.
+func _death_anim_hold() -> float:
+	if _anim != null and _anim.is_valid():
+		return _anim.current_length() + DEATH_LINGER
+	return super._death_anim_hold()
 
 
 ## Hop locomotion, per canon "patrón hop de slime reutilizable".
@@ -80,6 +142,8 @@ func perform_attack() -> void:
 	if has_status(&"stun"):
 		return  # canon _status_effects.md §2.2
 	can_attack = false
+	if _anim != null:
+		_anim.play_attack()  # "eat": the root stays still, the body does not lunge
 
 	if is_instance_valid(target):
 		target.take_damage(damage * outgoing_damage_mult())

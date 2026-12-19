@@ -1,6 +1,6 @@
 extends GutTest
 ## Regression gate for Joan's floor-1 playtest of 2026-11-28 (game/docs/p1_playtest_2026-11-28.md).
-## Shrubs/trees must never grow in a river bed or the oasis basin; the frog is gone from spawning;
+## Shrubs/trees must never grow in a river bed or the oasis basin; the frog spawns only at the pond (back since 2026-12-19, bespoke model);
 ## the wall reaches the roof; far trees exist; water_depth_at() is the contract swimming relies on.
 
 const LEVEL := preload("res://scenes/levels/floor1_prairie.tscn")
@@ -52,9 +52,15 @@ func test_water_zone_probe_is_not_blind() -> void:
 	assert_true(_level.is_in_group("p1_water"), "level provides the water contract group")
 
 
-func test_frog_is_not_in_any_spawn_table() -> void:
+func test_frog_spawns_only_at_the_pond() -> void:
 	await _make(58)
-	for poi_type in ["pond", "camp", "entrance", "ruins", "boss", "giant_tree", "altar", "well", "field"]:
+	var pond_has_frog: bool = false
+	for entry in _level.call("_get_poi_spawn_table", "pond"):
+		var pond_scene: PackedScene = entry[1]
+		if pond_scene != null and pond_scene.resource_path.contains("frog"):
+			pond_has_frog = true
+	assert_true(pond_has_frog, "pond table has the frog")
+	for poi_type in ["camp", "entrance", "ruins", "boss", "giant_tree", "altar", "well", "field"]:
 		var table: Array = _level.call("_get_poi_spawn_table", poi_type)
 		assert_gt(table.size(), 0, "%s table exists (control)" % poi_type)
 		for entry in table:

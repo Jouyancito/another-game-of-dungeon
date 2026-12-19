@@ -1,0 +1,8 @@
+{
+  "technique": "loft_secciones_elipses",
+  "structure": {
+    "ref_dir": "../../../docs/art/_references/frog",
+    "moving_parts": ["cadera", "rodilla", "tobillo", "hombro", "codo", "mandibula", "lengua"]
+  },
+  "export_glb": ["frog_dp_01.glb"]
+}

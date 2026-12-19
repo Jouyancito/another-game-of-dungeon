@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "blend": "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/frog_dp_01.blend",
+  "blend_mtime": 1797718179.1128156,
+  "verified_at": "2026-12-19T19:52:53",
+  "verdict": "PASS",
+  "rows": [
+    {
+      "prop": "part:cuerpo:exists",
+      "state": "PASS",
+      "detail": "2 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:cuerpo:technique",
+      "state": "PASS",
+      "detail": "loft_secciones_elipses",
+      "reason": ""
+    },
+    {
+      "prop": "part:patas:exists",
+      "state": "PASS",
+      "detail": "2 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:patas:technique",
+      "state": "PASS",
+      "detail": "loft_secciones_elipses",
+      "reason": ""
+    },
+    {
+      "prop": "part:membrana:exists",
+      "state": "PASS",
+      "detail": "1 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:membrana:technique",
+      "state": "PASS",
+      "detail": "una_cara",
+      "reason": ""
+    },
+    {
+      "prop": "part:piel:exists",
+      "state": "PASS",
+      "detail": "1 object(s)",
+      "reason": ""
+    },
+    {
+      "prop": "part:piel:technique",
+      "state": "PASS",
+      "detail": "verrugas_desplazamiento",
+      "reason": ""
+    },
+    {
+      "prop": "unstamped_renderables",
+      "state": "PASS",
+      "detail": "every renderable in the scene is stamped (0 out-of-scene/orphan object(s) ignored)",
+      "reason": ""
+    },
+    {
+      "prop": "harvest",
+      "state": "PASS",
+      "detail": "1 entry (control_anclaje_proposed)",
+      "reason": ""
+    },
+    {
+      "prop": "quality_run",
+      "state": "PASS",
+      "detail": "PASS_WITH_GAPS (/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/motor_verdict.json)",
+      "reason": ""
+    },
+    {
+      "prop": "joan_score",
+      "state": "PASS",
+      "detail": "Joan scored 8/10 on 2026-12-19T19:50:23",
+      "reason": ""
+    }
+  ],
+  "review": {
+    "state": "PASS",
+    "detail": "Joan scored 8/10 on 2026-12-19T19:50:23"
+  },
+  "stage": {
+    "current": 3,
+    "total": 3,
+    "pending_parts": []
+  }
+}

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/dev/frog_smoke.gd" id="1"]
+
+[node name="FrogSmoke" type="Node"]
+script = ExtResource("1")
