@@ -108,3 +108,22 @@ func test_tongue_reaches_35_cm_past_the_snout() -> void:
 	assert_almost_eq(frog.attack_range, tip, 0.01, "reach ends at the tongue tip")
 	# A player in the air over that spot is out of reach.
 	assert_gt(Vector2(0.155 + 0.35 + 0.35, 0.9 + 0.6).length(), frog.attack_range, "a jump clears the tongue")
+
+
+func test_eat_clip_stretches_the_tongue_to_35_cm() -> void:
+	var frog: BaseEnemy = await _spawn()
+	var eat: Animation = frog._anim.player().get_animation(&"eat")
+	assert_not_null(eat, "eat clip present")
+	# The tongue is animated by scaling its bone along its own axis from an anchored base.
+	var peak: float = 0.0
+	for i in eat.get_track_count():
+		if eat.track_get_type(i) != Animation.TYPE_SCALE_3D or not str(eat.track_get_path(i)).contains("tongue"):
+			continue
+		for k in eat.track_get_key_count(i):
+			var s: Vector3 = eat.track_get_key_value(i, k)
+			peak = maxf(peak, maxf(s.x, maxf(s.y, s.z)))
+	assert_gt(peak, 1.0, "the eat clip has a tongue scale track (control)")
+	# Reach past the lips = rest length 0.090 m * scale - 0.095 m from the bone head to the snout
+	# tip (build_frog.py). It has to agree with TONGUE_RANGE, or the hit lands where no tongue is.
+	var reach: float = 0.090 * peak - 0.095
+	assert_almost_eq(reach, frog.TONGUE_RANGE, 0.02, "tongue tip in the clip matches the gameplay reach")

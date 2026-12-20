@@ -31,7 +31,7 @@ barro; 13 huesos contados (antes decía ≤12); pie 0,06 de largo × 0,08 de anc
 movimiento se mira corriendo (video o galería).
 6.ª pasada, 2026-12-19: Joan respondió las preguntas 4 a 8 (solo adulta y renacuajos como
 ambiente; 1 modelo café-oliva, la variedad de color será por especie; tope de 6.000 más
-una segunda versión de 12.000 para comparar; lengua 25 cm; ritmo entre saltos ≈ 2 s, se
+una segunda versión de 12.000 para comparar; lengua 35 cm (Joan, 19-dic; antes 25); ritmo entre saltos ≈ 2 s, se
 afina en la galería). Quedan abiertas las preguntas 1, 2 y 3, para después.
 
 ## 0. QUÉ ES
@@ -47,8 +47,9 @@ de ancho. Patas traseras **largas y plegadas en reposo**: extendidas miden **0,2
 con 5 dedos; delanteras cortas, **0,04 m**, con 4 dedos sin membrana. Piel café-oliva con
 **verrugas de 1–3 mm** en el dorso, granulos finos en los flancos, vientre crema. Agachada
 en reposo, panza y muslos apoyados, rodilla adelante y tobillo atrás. Lengua de **0,10 m**
-en reposo (≈1/3 del cuerpo) anclada al frente de la boca; alcanza **0,25 m** al insecto
-(lengua 0,13 m + estirón del cuerpo). Entrega: **1 GLB** (`frog_dp_01.glb`), adulto
+en reposo (≈1/3 del cuerpo) anclada al frente de la boca; alcanza **0,35 m** al insecto
+(decisión de Joan del 19-dic, para que cace moscas más altas y la animación se lea; el animal
+real da 0,25 m: lengua 0,13 m + estirón del cuerpo). Entrega: **1 GLB** (`frog_dp_01.glb`), adulto
 café-oliva, y una **segunda versión de 12.000 triángulos** del mismo generador para
 comparar (decisión de Joan, 19-dic). Sin coloraciones: la variedad de color será por
 especie, con sapo de rulo y sapito de cuatro ojos después y aparte (decisión de Joan,

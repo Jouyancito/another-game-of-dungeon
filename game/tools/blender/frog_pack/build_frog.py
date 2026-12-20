@@ -1167,10 +1167,12 @@ def animate_rig(frog, arm):
     eat = [
         (0, P(jaw=0, tongue=1.0)),
         (2, P(jaw=35, tongue=1.0, brazo_rx=-8)),
-        (2.5, P(jaw=35, tongue=2.6, brazo_rx=-8)),
-        (3, P(jaw=35, tongue=3.83, brazo_rx=-10, root_rot=(3, 0, 0))),
-        (5, P(jaw=35, tongue=3.83, brazo_rx=-10, root_rot=(3, 0, 0))),
-        (6, P(jaw=30, tongue=2.6, brazo_rx=-8)),
+        # Reach past the lips = 0.090 m (rest length) * scale - 0.095 m (bone head to snout tip).
+        # 4.94 -> 0.35 m (Joan, 2026-12-19: higher flies, and the lash reads). It was 3.83 -> 0.25 m.
+        (2.5, P(jaw=35, tongue=3.3, brazo_rx=-8)),
+        (3, P(jaw=35, tongue=4.94, brazo_rx=-10, root_rot=(3, 0, 0))),
+        (5, P(jaw=35, tongue=4.94, brazo_rx=-10, root_rot=(3, 0, 0))),
+        (6, P(jaw=30, tongue=3.3, brazo_rx=-8)),
         (8, P(jaw=8, tongue=1.0, brazo_rx=-4)),
         (10, P(jaw=0, tongue=1.0)),
         (12, P(jaw=0, tongue=1.0)),
@@ -1369,6 +1371,19 @@ def _anchor_control(frog, arm, acts):
         pr = M.inverted() @ pe
         dr = max(dr, (pr - p_rest).length)
     out["lengua_base_desvio_mm"] = round(dr * 1000, 2)
+    # tongue reach in eat: how far the tip gets past the snout tip (snout at -Y), worst frame.
+    # Target 0.35 m (Joan, 2026-12-19); the scale keys in `eat` are derived from it.
+    reach = 0.0
+    for f in range(0, 13):
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        snout_y = min(v.co.y for v in frog.evaluated_get(dg).data.vertices)
+        tip_y = min(v.co.y for v in tongue.evaluated_get(dg).data.vertices)
+        reach = max(reach, snout_y - tip_y)
+    out["lengua_alcance_m"] = round(reach, 3)
+    out["lengua_alcance_ok"] = bool(0.33 <= reach <= 0.37)
+    print("[diag] lengua_alcance_m=%.3f ok=%s (objetivo 0.35)" % (reach, out["lengua_alcance_ok"]))
     # eat: the body must not advance (root displacement <= 5 mm every frame)
     arm.animation_data.action = acts["eat"]
     droot = 0.0

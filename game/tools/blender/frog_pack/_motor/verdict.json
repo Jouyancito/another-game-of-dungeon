@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "blend": "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/frog_dp_01.blend",
-  "blend_mtime": 1797718179.1128156,
-  "verified_at": "2026-12-19T19:52:53",
+  "blend_mtime": 1797734548.696097,
+  "verified_at": "2026-12-19T23:55:53",
   "verdict": "PASS",
   "rows": [
     {
@@ -74,13 +74,13 @@
     {
       "prop": "joan_score",
       "state": "PASS",
-      "detail": "Joan scored 8/10 on 2026-12-19T19:50:23",
+      "detail": "Joan scored 8/10 on 2026-12-19T23:55:44",
       "reason": ""
     }
   ],
   "review": {
     "state": "PASS",
-    "detail": "Joan scored 8/10 on 2026-12-19T19:50:23"
+    "detail": "Joan scored 8/10 on 2026-12-19T23:55:44"
   },
   "stage": {
     "current": 3,

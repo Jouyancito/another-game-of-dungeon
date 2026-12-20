@@ -266,7 +266,7 @@
     {
       "prop": "generator",
       "state": "PASS",
-      "detail": "build_frog.py ran in 26.5s",
+      "detail": "build_frog.py ran in 19.6s",
       "reason": ""
     },
     {
@@ -324,33 +324,33 @@
   "rubric": {
     "status": "PASS",
     "reviewer": "Claude",
-    "date": "2026-12-19",
+    "date": "2026-12-20",
     "pass_rule": "every dimension >= 3 and every answer yes/na (initial, uncalibrated)",
     "dimensions": {
       "plausibility_3d": {
         "prompt": "Does it hold together as a physically plausible 3D object from every view (no impossible joins, floating or interpenetrating parts)?",
         "score": 4,
-        "note": "reads as Calyptocephalella: wide flat head, humped back, thick folded thighs"
+        "note": ""
       },
       "geometry_detail": {
         "prompt": "Is the geometric detail adequate for the use size: silhouette, secondary forms, no blocky or noisy surface?",
         "score": 4,
-        "note": "lofted body and limbs, real wart domes; fingers thin"
+        "note": ""
       },
       "texture_quality": {
         "prompt": "Is the colour/texture quality adequate: resolution, no seams, no flat or washed-out regions?",
         "score": 3,
-        "note": "vertex colour only; warts read as faceted cones in macro_placa and leg bands are faint"
+        "note": "moteado algo plano y verrugas facetadas de cerca; igual que en la version 1"
       },
       "geometry_texture_coherence": {
         "prompt": "Do colour/texture and geometry agree (colour breaks follow form; nothing painted that the geometry contradicts)?",
         "score": 4,
-        "note": "mottling, belly edge and warts follow the form"
+        "note": ""
       },
       "prompt_fidelity": {
         "prompt": "Does it read as the requested subject ('rana chilena adulta (anfibio del borde de agua)') at the use size, next to the 1.80 m reference?",
         "score": 4,
-        "note": "matches the approved preflight; Joan rated it 9/10 verbally on 2026-12-19"
+        "note": ""
       }
     },
     "questions": [
@@ -408,7 +408,7 @@
         "source": "router:anfibio.required_views[macro_placa]",
         "ref": "recetas/views.py:VIEWS",
         "answer": "yes",
-        "note": "detail reads, but warts are faceted at macro range"
+        "note": ""
       },
       {
         "id": "q08",
@@ -464,7 +464,7 @@
         "source": "router:anfibio.discarded[tongue_translation]",
         "ref": "stack:bitacora_joan.md:669|la lengua ya no se traslada",
         "answer": "yes",
-        "note": "judged on the animation sheets, not on these stills"
+        "note": ""
       },
       {
         "id": "q15",
@@ -472,7 +472,7 @@
         "source": "router:anfibio.discarded[root_lunge_on_strike]",
         "ref": "stack:bitacora_joan.md:690|el cuerpo no avanza",
         "answer": "yes",
-        "note": "judged on the animation sheets: root displacement 0.0 mm in eat"
+        "note": ""
       },
       {
         "id": "q16",
@@ -480,7 +480,7 @@
         "source": "router:anfibio.discarded[death_sideways_roll]",
         "ref": "stack:bitacora_joan.md:690|death sin giro de costado",
         "answer": "yes",
-        "note": "death_a curls in place, death_b flips backwards"
+        "note": ""
       },
       {
         "id": "q17",
@@ -488,7 +488,7 @@
         "source": "router:anfibio.discarded[proximity_weights_folded_limbs]",
         "ref": "stack:bitacora_joan.md:669|pesos por cercan",
         "answer": "yes",
-        "note": "per-piece weights; longest hop edge 54 mm"
+        "note": ""
       },
       {
         "id": "q18",
@@ -496,7 +496,7 @@
         "source": "router:anfibio.gaps",
         "ref": "",
         "answer": "yes",
-        "note": "gap text is stale: _structure_spec.md now exists and check_structure passed 7/7"
+        "note": ""
       },
       {
         "id": "q19",
@@ -504,7 +504,7 @@
         "source": "router:anfibio.gaps",
         "ref": "",
         "answer": "yes",
-        "note": "accepted: one species measured, size range to be sourced with the next amphibians"
+        "note": ""
       },
       {
         "id": "q20",
@@ -512,7 +512,7 @@
         "source": "router:anfibio.gaps",
         "ref": "",
         "answer": "yes",
-        "note": "accepted by Joan 2026-12-19: settling is defined with terrain and locomotion later"
+        "note": ""
       },
       {
         "id": "q21",
@@ -520,28 +520,28 @@
         "source": "router:anfibio.gaps",
         "ref": "",
         "answer": "yes",
-        "note": "accepted by Joan: the other two species come later"
+        "note": ""
       }
     ],
-    "reviewed_at": "2026-12-19T22:12:57.392516+00:00",
+    "reviewed_at": "2026-12-20T02:43:27.299357+00:00",
     "reviewed_sha256": {
-      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_cenital.png": "d5b7e3b43072a1ef0336de920ef31b19d569947c0754e06c3bdacb4cd7992512",
-      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_tresq_alto.png": "30ff76e63507196a5a0281801fd9dbfca392bb933623057dec4d0b2f708e00d4",
-      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_perfil.png": "798c7acc8e6d4271ae29fd2c38a4efefb4021996d90abe16523a5fb6eb9214d1",
-      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_frente.png": "61ca56a4d3fc2bf63fc8a99980d73308ba2c493b09d435f4f635a4f9b411b2ec",
-      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_atras.png": "e2c414d223d4a40592eb717691e06ab535ac117e6cfdcb79ec2de1c3e5d6e4fa",
-      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_macro_placa.png": "2bb594834fe3ec454eab5513de241937c0d7a695d861e445777f5efd541207ab",
-      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_bajo.png": "a85a0a273c43c70ebbbc272f5c1bd4e2a1067851a79a567bc8598b9114f0921b"
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_cenital.png": "ff66a74b95555efe76330a00b57e50328a3fe62616a79038bee8e7c47cd821d2",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_tresq_alto.png": "46bb249d7111888e23ea4bafa187278523d83a6b42edd87791b95a88e8f498ac",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_perfil.png": "8f504248589ecf8bfc877dc40c75b6dc0b5de4a023e1b9524ed924dc4e6d33e6",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_frente.png": "1fb3110e19acf64d3e3ae9d52aa77ff6f0f84950d87b0f50d647d398b50788b4",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_atras.png": "e437ebe857cb145de921f0e9eaa167dde340f588a0c06b6543b4a8d85159f8a0",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_macro_placa.png": "6ace23791fc594ae5eecbac2ef0f9e9ac7296960a4707c9980e707c15a08f57e",
+      "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_bajo.png": "8ab545d20f3a8fdebdcd624df2d0ce82df9f23b0c6a4829f33388bc8371184ef"
     }
   },
   "evidence_sha256": {
-    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_cenital.png": "d5b7e3b43072a1ef0336de920ef31b19d569947c0754e06c3bdacb4cd7992512",
-    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_tresq_alto.png": "30ff76e63507196a5a0281801fd9dbfca392bb933623057dec4d0b2f708e00d4",
-    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_perfil.png": "798c7acc8e6d4271ae29fd2c38a4efefb4021996d90abe16523a5fb6eb9214d1",
-    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_frente.png": "61ca56a4d3fc2bf63fc8a99980d73308ba2c493b09d435f4f635a4f9b411b2ec",
-    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_atras.png": "e2c414d223d4a40592eb717691e06ab535ac117e6cfdcb79ec2de1c3e5d6e4fa",
-    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_macro_placa.png": "2bb594834fe3ec454eab5513de241937c0d7a695d861e445777f5efd541207ab",
-    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_bajo.png": "a85a0a273c43c70ebbbc272f5c1bd4e2a1067851a79a567bc8598b9114f0921b"
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_cenital.png": "ff66a74b95555efe76330a00b57e50328a3fe62616a79038bee8e7c47cd821d2",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_tresq_alto.png": "46bb249d7111888e23ea4bafa187278523d83a6b42edd87791b95a88e8f498ac",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_perfil.png": "8f504248589ecf8bfc877dc40c75b6dc0b5de4a023e1b9524ed924dc4e6d33e6",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_frente.png": "1fb3110e19acf64d3e3ae9d52aa77ff6f0f84950d87b0f50d647d398b50788b4",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_atras.png": "e437ebe857cb145de921f0e9eaa167dde340f588a0c06b6543b4a8d85159f8a0",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_macro_placa.png": "6ace23791fc594ae5eecbac2ef0f9e9ac7296960a4707c9980e707c15a08f57e",
+    "/home/jouyan/proyectos/Juego/DungeonParty-A/game/tools/blender/frog_pack/_motor/evidence/build_frog_bajo.png": "8ab545d20f3a8fdebdcd624df2d0ce82df9f23b0c6a4829f33388bc8371184ef"
   },
   "scoreable": true,
   "status": "PASS_WITH_GAPS"
